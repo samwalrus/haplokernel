@@ -53,6 +53,7 @@ def main() -> None:
         "exp6_oos": df_to_records(pd.read_csv(RES / "exp6_oos_transfer.csv")),
         "exp6_ablation": df_to_records(pd.read_csv(RES / "exp6_global_mincount_ablation.csv")),
         "switch_error": df_to_records(pd.read_csv(RES / "mvp_switch_error.csv")),
+        "geo_maps": json.loads((RES / "geo_map_explorer.json").read_text()) if (RES / "geo_map_explorer.json").exists() else None,
     }
     OUT.write_text("window.HAPLOKERNEL_DATA = " + json.dumps(payload, separators=(",", ":")) + ";\n")
     print(f"Wrote {OUT} ({OUT.stat().st_size / 1024:.1f} KB)")
