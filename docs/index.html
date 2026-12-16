@@ -1,0 +1,1526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>haplokernel — Structured Haplotype Spectrum Kernels for Population Structure &amp; GWAS/MR</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --primary: #0f766e;
+      --primary-light: #ccfbf1;
+      --primary-dark: #115e59;
+      --accent: #1d4ed8;
+      --accent-light: #dbeafe;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 16px rgba(15, 23, 42, 0.04);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Sticky Navbar */
+    header.nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .brand-badge {
+      background: var(--primary);
+      color: #fff;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      padding: 0.15rem 0.45rem;
+      border-radius: 6px;
+    }
+    .nav-links {
+      display: flex;
+      gap: 1.1rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 0.92rem;
+      font-weight: 500;
+      transition: color 0.15s;
+    }
+    .nav-links a:hover { color: var(--primary); }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.5rem 0.95rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); color: #fff; }
+    .btn-outline { background: #fff; color: var(--ink); border-color: var(--border); }
+    .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+
+    /* Layout */
+    main { max-width: 1180px; margin: 0 auto; padding: 0 1.25rem 4rem; }
+    section { padding: 3.2rem 0 1rem; }
+    h1, h2, h3 { letter-spacing: -0.02em; line-height: 1.25; margin-top: 0; }
+    h2 {
+      font-size: 1.75rem;
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .section-lead { color: var(--muted); font-size: 1.03rem; max-width: 78ch; margin-top: 0; margin-bottom: 1.75rem; }
+
+    /* Hero */
+    .hero {
+      padding: 3.5rem 0 2rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      margin-bottom: 1rem;
+    }
+    .hero h1 { font-size: clamp(1.9rem, 3.6vw, 2.75rem); max-width: 24ch; margin-bottom: 0.9rem; }
+    .hero p { font-size: 1.1rem; color: var(--muted); max-width: 68ch; margin-bottom: 1.5rem; }
+    .hero-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 2.2rem; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.15rem 1.25rem;
+      box-shadow: var(--shadow);
+    }
+    .kpi-val { font-size: 1.65rem; font-weight: 800; color: var(--primary); letter-spacing: -0.03em; }
+    .kpi-label { font-size: 0.86rem; color: var(--muted); margin-top: 0.25rem; }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: var(--shadow);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+      gap: 1.25rem;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 1.1rem;
+    }
+
+    /* Interactive Diagrams */
+    .diagram-wrap {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 1.5rem;
+      overflow-x: auto;
+    }
+    .diagram-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 0.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .diagram-caption {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 0.65rem;
+    }
+
+    /* Timescale Slider Widget */
+    .slider-panel {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 1.5rem;
+      align-items: center;
+    }
+    @media (max-width: 820px) { .slider-panel { grid-template-columns: 1fr; } }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .stat-pills {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.65rem;
+      margin-top: 0.9rem;
+    }
+    .stat-pill {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.65rem 0.8rem;
+    }
+    .stat-pill .lbl { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; font-weight: 600; }
+    .stat-pill .num { font-size: 1.25rem; font-weight: 800; color: var(--ink); font-family: var(--mono); }
+
+    /* Tabs & Controls */
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      border-bottom: 2px solid var(--border);
+      margin-bottom: 1.25rem;
+    }
+    .tab-btn {
+      padding: 0.65rem 1.05rem;
+      border: none;
+      background: transparent;
+      font-family: var(--sans);
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -2px;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { color: var(--ink); }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.15rem;
+      padding: 0.85rem 1rem;
+      background: var(--surface-alt);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .pill-group { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+    .pill-label { font-size: 0.8rem; font-weight: 700; color: var(--muted); margin-right: 0.3rem; text-transform: uppercase; }
+    .pill {
+      padding: 0.35rem 0.7rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .pill:hover { border-color: var(--primary); color: var(--primary); }
+    .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    select.metric-select {
+      padding: 0.4rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-family: var(--sans);
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    /* Bar Chart Rows */
+    .bar-chart { display: flex; flex-direction: column; gap: 0.55rem; margin: 1rem 0; }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 205px 1fr 78px;
+      gap: 0.75rem;
+      align-items: center;
+      font-size: 0.86rem;
+    }
+    @media (max-width: 640px) {
+      .bar-row { grid-template-columns: 135px 1fr 62px; font-size: 0.78rem; }
+    }
+    .bar-label {
+      text-align: right;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bar-track {
+      position: relative;
+      height: 24px;
+      background: var(--surface-alt);
+      border-radius: 6px;
+      overflow: visible;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 6px;
+      transition: width 0.3s ease;
+      position: relative;
+    }
+    .bar-err {
+      position: absolute;
+      top: 50%;
+      height: 2px;
+      background: #0f172a;
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+    .bar-ref-line {
+      position: absolute;
+      top: -3px;
+      bottom: -3px;
+      width: 2px;
+      background: #0f172a;
+      border-left: 1px dashed #0f172a;
+      z-index: 3;
+    }
+    .bar-val { font-family: var(--mono); font-weight: 700; font-size: 0.84rem; color: var(--ink); }
+    .best-tag {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 800;
+      background: #dcfce7;
+      color: #166534;
+      padding: 0.08rem 0.35rem;
+      border-radius: 4px;
+      margin-left: 0.3rem;
+      vertical-align: middle;
+    }
+    .insight-box {
+      background: #f0fdfa;
+      border-left: 4px solid var(--primary);
+      padding: 0.85rem 1.05rem;
+      border-radius: 0 8px 8px 0;
+      font-size: 0.9rem;
+      color: #134e4a;
+      margin-top: 1rem;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; margin-top: 1rem; }
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    table.data-table th, table.data-table td {
+      padding: 0.55rem 0.65rem;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      white-space: nowrap;
+    }
+    table.data-table th:first-child, table.data-table td:first-child { text-align: left; font-weight: 600; }
+    table.data-table th {
+      background: var(--surface-alt);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+    }
+    table.data-table tr:hover td { background: #f8fafc; }
+
+    /* Heatmap */
+    .heatmap-grid {
+      display: grid;
+      gap: 3px;
+      margin-top: 0.75rem;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+    }
+    .hm-cell {
+      padding: 0.5rem 0.25rem;
+      text-align: center;
+      border-radius: 5px;
+      font-weight: 700;
+      transition: transform 0.1s;
+      cursor: default;
+    }
+    .hm-cell:hover { transform: scale(1.06); z-index: 2; box-shadow: 0 2px 8px rgba(0,0,0,0.18); }
+    .hm-hdr { font-weight: 700; color: var(--muted); text-align: center; padding: 0.35rem 0.2rem; font-size: 0.75rem; }
+    .hm-row-lbl { font-weight: 700; color: var(--ink); display: flex; align-items: center; justify-content: flex-end; padding-right: 0.45rem; }
+
+    /* Legend */
+    .legend { display: flex; flex-wrap: wrap; gap: 0.85rem; font-size: 0.8rem; color: var(--muted); margin-top: 0.5rem; }
+    .legend-item { display: inline-flex; align-items: center; gap: 0.35rem; }
+    .swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+    /* Figures Gallery */
+    .fig-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 1.15rem;
+    }
+    .fig-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .fig-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(15,23,42,0.10); }
+    .fig-card img { width: 100%; height: 210px; object-fit: cover; object-position: top; display: block; border-bottom: 1px solid var(--border); }
+    .fig-card-body { padding: 0.9rem 1rem; }
+    .fig-card-body h4 { margin: 0 0 0.3rem; font-size: 0.94rem; }
+    .fig-card-body p { margin: 0; font-size: 0.82rem; color: var(--muted); }
+
+    /* Lightbox */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.86);
+      padding: 2rem;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 95vw; max-height: 84vh; background: #fff; border-radius: 8px; padding: 6px; }
+    .lightbox-cap { color: #e2e8f0; font-size: 0.92rem; max-width: 80ch; text-align: center; }
+
+    /* Code blocks */
+    .code-wrap { position: relative; margin-top: 0.75rem; }
+    pre {
+      margin: 0;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 1.15rem 1.25rem;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      line-height: 1.55;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 0.6rem;
+      right: 0.6rem;
+      background: rgba(255,255,255,0.12);
+      color: #e2e8f0;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 6px;
+      padding: 0.25rem 0.6rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: rgba(255,255,255,0.22); }
+    code.inline {
+      font-family: var(--mono);
+      font-size: 0.86em;
+      background: var(--surface-alt);
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+      color: #0f172a;
+    }
+
+    /* Caveat Cards */
+    .caveat {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--warn);
+      border-radius: var(--radius);
+      padding: 1.15rem 1.25rem;
+      box-shadow: var(--shadow);
+    }
+    .caveat.critical { border-top-color: var(--danger); }
+    .caveat.tip { border-top-color: var(--primary); }
+    .caveat h3 { font-size: 1rem; margin-bottom: 0.45rem; }
+    .caveat p { margin: 0; font-size: 0.88rem; color: var(--muted); }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 2rem 1.25rem;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.86rem;
+      background: #fff;
+    }
+  </style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#top">
+      <span>haplokernel</span>
+      <span class="brand-badge">HSK</span>
+    </a>
+    <nav class="nav-links">
+      <a href="#idea">The Idea</a>
+      <a href="#timescale">Timescale Demo</a>
+      <a href="#explorer">Results Explorer</a>
+      <a href="#figures">Figures</a>
+      <a href="#usage">How to Use</a>
+      <a href="#caveats">Caveats</a>
+      <a class="btn btn-primary" href="manuscript.pdf" target="_blank" rel="noopener">Read Paper PDF</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <!-- HERO -->
+  <section class="hero">
+    <span class="eyebrow">Statistical Genetics &bull; Structured Kernel Methods</span>
+    <h1>Structured Haplotype Spectrum Kernels for Fine-Scale Population Structure &amp; GWAS/MR Confounding</h1>
+    <p>
+      Standard GWAS and Mendelian Randomization adjust for ancestry using PCA on flat, unphased common SNPs—which misses recent geographic structure.
+      <strong>haplokernel</strong> treats diploid phased genomes as structured local haplotype windows (fixed <code class="inline">k</code> or genetic-map <code class="inline">ΔcM</code>), turning window span into a tunable coalescent-timescale filter that scales linearly to biobanks.
+    </p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="#explorer">Launch Interactive Results Explorer</a>
+      <a class="btn btn-outline" href="#usage">Quickstart &amp; Usage</a>
+      <a class="btn btn-outline" href="manuscript.pdf" target="_blank" rel="noopener">Download Manuscript (PDF)</a>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-val">98% of ARG Oracle</div>
+        <div class="kpi-label">Common-SNP <code class="inline">HSK-40</code> recovers 98% of the optimal time-truncated true ARG (<code class="inline">R²=0.737</code> vs <code class="inline">0.751</code>) without ARG inference.</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val">86.7% / 459 km</div>
+        <div class="kpi-label">Highest accuracy across 47 global HGDP populations (<code class="inline">HSK-0.10cM</code>) and lowest global 1KG-26 error (<code class="inline">915 km</code>).</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val">0–4.5% MR FPR</div>
+        <div class="kpi-label">Near-nominal null Mendelian Randomization FPR on real 22-autosome EUR, EAS &amp; HGDP Eurasia (vs 21–100% for sharing/AE/rare-PCA).</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val">23.4s &bull; 369 MB</div>
+        <div class="kpi-label">Matrix-free sparse <code class="inline">HSK-SVD</code> scales linearly at <code class="inline">O(N<sup>1.03</sup>)</code> for 50,000 diploids (52&times; less RAM than a dense Gram matrix).</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 1: THE IDEA & ARCHITECTURE DIAGRAM -->
+  <section id="idea">
+    <h2>1. The Idea: Why Structured Haplotypes Beat Flat SNPs</h2>
+    <p class="section-lead">
+      Common single-marker allele frequencies change slowly over thousands of generations, so flat SNP dosage PCA captures ancient continental splits while missing recent regional migration (20–200 generations). Local phased haplotype combinations, however, are broken down by recombination on a much faster clock—making them natural detectors of recent fine-scale ancestry using <em>common array SNPs alone</em>.
+    </p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">
+        <span>Method Pipeline: From Phased Diploid Haplotypes to Matrix-Free Spectral PCs</span>
+        <span style="font-size:0.78rem;color:var(--primary);font-family:var(--mono);">HSK-1 &equiv; Standard SNP GRM (r = 1.000000)</span>
+      </div>
+      <svg viewBox="0 0 1040 285" width="100%" style="min-width:740px;display:block;" aria-label="HSK Method Pipeline Diagram">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+          </marker>
+        </defs>
+        <!-- Step 1: Phased Diploid Input -->
+        <rect x="10" y="20" width="215" height="235" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+        <text x="117" y="44" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">1. Phased Diploid Genomes</text>
+        <text x="117" y="61" text-anchor="middle" font-size="10.5" fill="#475569">Common Array SNPs (MAF &ge; 0.05)</text>
+
+        <!-- Individual i -->
+        <text x="24" y="88" font-size="10.5" font-weight="700" fill="#0f766e">Individual i (unordered pair)</text>
+        <rect x="24" y="96" width="88" height="22" rx="4" fill="#ccfbf1" stroke="#0f766e"/>
+        <text x="68" y="111" text-anchor="middle" font-family="monospace" font-size="11" fill="#0f172a">0 1 1 0 1</text>
+        <rect x="118" y="96" width="92" height="22" rx="4" fill="#dbeafe" stroke="#1d4ed8"/>
+        <text x="164" y="111" text-anchor="middle" font-family="monospace" font-size="11" fill="#0f172a">1 0 0 1 0</text>
+        <rect x="24" y="122" width="88" height="22" rx="4" fill="#ccfbf1" stroke="#0f766e"/>
+        <text x="68" y="137" text-anchor="middle" font-family="monospace" font-size="11" fill="#0f172a">0 0 1 1 0</text>
+        <rect x="118" y="122" width="92" height="22" rx="4" fill="#dbeafe" stroke="#1d4ed8"/>
+        <text x="164" y="137" text-anchor="middle" font-family="monospace" font-size="11" fill="#0f172a">1 0 1 0 1</text>
+        <text x="68" y="160" text-anchor="middle" font-size="9.5" fill="#0f766e" font-weight="700">Window w=1</text>
+        <text x="164" y="160" text-anchor="middle" font-size="9.5" fill="#1d4ed8" font-weight="700">Window w=2</text>
+
+        <rect x="24" y="176" width="186" height="62" rx="6" fill="#fffbeb" stroke="#f59e0b"/>
+        <text x="117" y="194" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400e">Window Definition</text>
+        <text x="117" y="210" text-anchor="middle" font-size="10" fill="#78350f">&bull; Genetic map: &Delta;cM = 0.10–0.20 cM</text>
+        <text x="117" y="226" text-anchor="middle" font-size="10" fill="#78350f">&bull; Fixed SNPs: k = 20 common SNPs</text>
+
+        <!-- Arrow 1->2 -->
+        <line x1="227" y1="135" x2="262" y2="135" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+
+        <!-- Step 2: Sparse Haplotype Matrix -->
+        <rect x="266" y="20" width="230" height="235" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+        <text x="381" y="44" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">2. Sparse Haplotype Matrix &Phi;</text>
+        <text x="381" y="61" text-anchor="middle" font-size="10.5" fill="#475569">Count c<tspan dy="3" font-size="8">i,w,s</tspan><tspan dy="-3"> &isin; {0, 1, 2} &bull; O(N&middot;W) RAM</tspan></text>
+
+        <!-- Mini matrix graphic -->
+        <g transform="translate(286, 78)" font-family="monospace" font-size="10.5">
+          <text x="48" y="10" fill="#475569">s1</text><text x="76" y="10" fill="#475569">s2</text><text x="104" y="10" fill="#475569">s3</text><text x="132" y="10" fill="#475569">s4</text><text x="160" y="10" fill="#475569">...</text>
+          <text x="0" y="30" fill="#0f172a" font-weight="700">Ind 1</text>
+          <rect x="42" y="18" width="24" height="18" rx="3" fill="#0f766e"/><text x="54" y="31" text-anchor="middle" fill="#fff">1</text>
+          <rect x="70" y="18" width="24" height="18" rx="3" fill="#e2e8f0"/><text x="82" y="31" text-anchor="middle" fill="#64748b">0</text>
+          <rect x="98" y="18" width="24" height="18" rx="3" fill="#0f766e"/><text x="110" y="31" text-anchor="middle" fill="#fff">1</text>
+          <rect x="126" y="18" width="24" height="18" rx="3" fill="#e2e8f0"/><text x="138" y="31" text-anchor="middle" fill="#64748b">0</text>
+
+          <text x="0" y="54" fill="#0f172a" font-weight="700">Ind 2</text>
+          <rect x="42" y="42" width="24" height="18" rx="3" fill="#0d9488"/><text x="54" y="55" text-anchor="middle" fill="#fff">2</text>
+          <rect x="70" y="42" width="24" height="18" rx="3" fill="#e2e8f0"/><text x="82" y="55" text-anchor="middle" fill="#64748b">0</text>
+          <rect x="98" y="42" width="24" height="18" rx="3" fill="#e2e8f0"/><text x="110" y="55" text-anchor="middle" fill="#64748b">0</text>
+          <rect x="126" y="42" width="24" height="18" rx="3" fill="#e2e8f0"/><text x="138" y="55" text-anchor="middle" fill="#64748b">0</text>
+
+          <text x="0" y="78" fill="#0f172a" font-weight="700">Ind 3</text>
+          <rect x="42" y="66" width="24" height="18" rx="3" fill="#e2e8f0"/><text x="54" y="79" text-anchor="middle" fill="#64748b">0</text>
+          <rect x="70" y="66" width="24" height="18" rx="3" fill="#1d4ed8"/><text x="82" y="79" text-anchor="middle" fill="#fff">1</text>
+          <rect x="98" y="66" width="24" height="18" rx="3" fill="#e2e8f0"/><text x="110" y="79" text-anchor="middle" fill="#64748b">0</text>
+          <rect x="126" y="66" width="24" height="18" rx="3" fill="#1d4ed8"/><text x="138" y="79" text-anchor="middle" fill="#fff">1</text>
+        </g>
+
+        <rect x="282" y="176" width="198" height="62" rx="6" fill="#ecfdf5" stroke="#10b981"/>
+        <text x="381" y="194" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">Rarity Scaling + Floor</text>
+        <text x="381" y="210" text-anchor="middle" font-size="10" fill="#065f46">&bull; Standardize by 1/&radic;(2p(1&minus;p))</text>
+        <text x="381" y="226" text-anchor="middle" font-size="10" fill="#065f46">&bull; Prune p &lt; 0.5% on global cohorts</text>
+
+        <!-- Arrow 2->3 -->
+        <line x1="498" y1="135" x2="533" y2="135" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+
+        <!-- Step 3: Matrix-Free SVD -->
+        <rect x="537" y="20" width="235" height="235" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+        <text x="654" y="44" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">3. Matrix-Free HSK-SVD</text>
+        <text x="654" y="61" text-anchor="middle" font-size="10.5" fill="#475569">Implicit Centering &bull; No N&times;N Gram</text>
+
+        <rect x="553" y="80" width="203" height="72" rx="6" fill="#0f172a"/>
+        <text x="654" y="102" text-anchor="middle" font-family="monospace" font-size="10.8" fill="#5eead4">Z V = &Phi;_s V &minus; 1(m^T V)</text>
+        <text x="654" y="122" text-anchor="middle" font-family="monospace" font-size="10.8" fill="#93c5fd">Z^T U = &Phi;_s^T U &minus; m(1^T U)</text>
+        <text x="654" y="142" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#94a3b8">Randomized SVD or Exact Lanczos</text>
+
+        <rect x="553" y="168" width="203" height="70" rx="6" fill="#eff6ff" stroke="#3b82f6"/>
+        <text x="654" y="186" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e3a8a">Biobank Scaling</text>
+        <text x="654" y="203" text-anchor="middle" font-size="10" fill="#1e40af">&bull; Strictly PSD kernel K = Z Z^T / P</text>
+        <text x="654" y="218" text-anchor="middle" font-size="10" fill="#1e40af">&bull; Runtime O(N^1.03) &bull; RAM O(N&middot;W)</text>
+        <text x="654" y="232" text-anchor="middle" font-size="9.5" fill="#1e40af">50k diploids: 23.4s, 369 MB</text>
+
+        <!-- Arrow 3->4 -->
+        <line x1="774" y1="135" x2="809" y2="135" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+
+        <!-- Step 4: Downstream GWAS & MR -->
+        <rect x="813" y="20" width="217" height="235" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.8"/>
+        <text x="921" y="44" text-anchor="middle" font-size="13" font-weight="700" fill="#115e59">4. Linear Spectral PCs</text>
+        <text x="921" y="61" text-anchor="middle" font-size="10.5" fill="#0f766e">Drop-in GWAS &amp; MR Covariates</text>
+
+        <rect x="829" y="80" width="185" height="46" rx="6" fill="#fff" stroke="#99f6e4"/>
+        <text x="921" y="99" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">Fine-Scale Structure</text>
+        <text x="921" y="115" text-anchor="middle" font-size="9.8" fill="#475569">EUR 91% &bull; EAS 93% &bull; HGDP 87%</text>
+
+        <rect x="829" y="136" width="185" height="46" rx="6" fill="#fff" stroke="#99f6e4"/>
+        <text x="921" y="155" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">GWAS Calibration</text>
+        <text x="921" y="171" text-anchor="middle" font-size="9.8" fill="#475569">&lambda;_GC &approx; 1.00 &bull; No Power Loss</text>
+
+        <rect x="829" y="192" width="185" height="46" rx="6" fill="#fff" stroke="#99f6e4"/>
+        <text x="921" y="211" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">MR Confounding Control</text>
+        <text x="921" y="227" text-anchor="middle" font-size="9.8" fill="#475569">Nominal Null FPR (0–4.5%)</text>
+      </svg>
+      <div class="diagram-caption">
+        <strong>Why inverse-frequency standardization matters:</strong> Without <code class="inline">1/&radic;(2p(1&minus;p))</code> weighting, raw exact-match haplotype counts or mismatch kernels (<code class="inline">WMK</code>) remain diluted by common ancestral haplotypes. Standardization upweights rare, geographically localized young haplotypes by <code class="inline">+0.16 R²</code>.
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Why Set-Sum Kernels Beat Optimal-Assignment Pairing</h3>
+        <p style="font-size:0.92rem;color:var(--muted);margin-bottom:0;">
+          Earlier haplotype distances (e.g., Landwehr &amp; Mielik&auml;inen, 2008) pair both chromosomes of two individuals jointly via a <code class="inline">min</code> operation (<code class="inline">WGH</code>). In recent population structure, two neighbors typically share <strong>one</strong> chromosome identical-by-descent (IBD=1), not both (IBD=2). Because <code class="inline">HSK</code> sums over each individual's unordered haplotype multiset (a strictly PSD Haussler convolution kernel), it cleanly captures IBD=1 sharing without penalizing the non-shared chromosome.
+        </p>
+      </div>
+      <div class="card">
+        <h3>Why Structured Kernels Beat Non-Linear Embeddings for GWAS/MR</h3>
+        <p style="font-size:0.92rem;color:var(--muted);margin-bottom:0;">
+          Applying <code class="inline">UMAP</code>, <code class="inline">Isomap</code>, <code class="inline">RBF-KPCA</code>, or <code class="inline">Autoencoders</code> to flat SNP dosages can improve 2D visual separation, yet fails—and frequently backfires—when used as OLS covariates in GWAS or Mendelian Randomization (up to <strong>92–100% null MR FPR</strong>). Linear spectral PCs of <em>structured</em> haplotype kernels preserve continuous geographic geometry and linear orthogonality.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: INTERACTIVE TIMESCALE DEMO -->
+  <section id="timescale">
+    <h2>2. Interactive Intuition: Window Size <code class="inline">k</code> as a Coalescent-Timescale Filter</h2>
+    <p class="section-lead">
+      Drag the slider below to sweep window size <code class="inline">k</code> from <code class="inline">1</code> (standard Common-SNP PCA) to <code class="inline">80</code> common SNPs. Watch how the coalescent tree shifts sensitivity from deep ancient branches to recent regional splits—driven directly by our <strong>Experiment 1</strong> <code class="inline">msprime</code>/<code class="inline">tskit</code> RV alignment data.
+    </p>
+
+    <div class="card">
+      <div class="slider-panel">
+        <div>
+          <label for="kSlider" style="font-weight:700;font-size:0.95rem;display:flex;justify-content:space-between;">
+            <span>Window Size (Common SNPs):</span>
+            <span id="kSliderVal" style="color:var(--primary);font-family:var(--mono);font-size:1.1rem;">k = 20</span>
+          </label>
+          <input id="kSlider" type="range" min="0" max="6" step="1" value="4" />
+          <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:0.78rem;color:var(--muted);margin-top:0.2rem;">
+            <span>k=1 (SNP PCA)</span><span>k=3</span><span>k=5</span><span>k=10</span><span>k=20</span><span>k=40</span><span>k=80</span>
+          </div>
+
+          <div class="stat-pills">
+            <div class="stat-pill">
+              <div class="lbl">Spatial Recovery (R&sup2;)</div>
+              <div class="num" id="tsR2">0.713</div>
+            </div>
+            <div class="stat-pill">
+              <div class="lbl">GWAS Inflation (&lambda;<sub>GC</sub>)</div>
+              <div class="num" id="tsLam">1.180</div>
+            </div>
+            <div class="stat-pill">
+              <div class="lbl">RV vs Recent ARG (T&le;100)</div>
+              <div class="num" id="tsRvRec" style="color:var(--primary);">0.810</div>
+            </div>
+            <div class="stat-pill">
+              <div class="lbl">RV vs Full ARG (T&le;&infin;)</div>
+              <div class="num" id="tsRvAnc" style="color:var(--accent);">0.819</div>
+            </div>
+          </div>
+
+          <div class="insight-box" id="tsExplain" style="margin-top:0.95rem;"></div>
+        </div>
+
+        <!-- Dynamic SVG Coalescent Tree -->
+        <div style="text-align:center;">
+          <svg id="treeSvg" viewBox="0 0 380 255" width="100%" style="max-width:390px;background:#f8fafc;border:1px solid var(--border);border-radius:10px;">
+            <!-- Time axis labels -->
+            <text x="12" y="28" font-size="9.5" fill="#64748b" font-weight="700">T = 20,000 gen</text>
+            <text x="12" y="42" font-size="8.5" fill="#94a3b8">(Ancient drift)</text>
+            <line x1="95" y1="142" x2="365" y2="142" stroke="#0f766e" stroke-dasharray="4 3" stroke-width="1.3"/>
+            <text x="12" y="145" font-size="9.5" fill="#0f766e" font-weight="700">T = 100 gen</text>
+            <text x="12" y="158" font-size="8.5" fill="#0f766e">(Recent split)</text>
+            <text x="12" y="238" font-size="9.5" fill="#0f172a" font-weight="700">Present (T = 0)</text>
+
+            <!-- Deep ancient branches (above T=100) -->
+            <g id="ancientBranches" stroke="#1d4ed8" stroke-width="4" fill="none" stroke-linecap="round">
+              <path d="M 230 22 L 160 72 L 130 142"/>
+              <path d="M 160 72 L 200 142"/>
+              <path d="M 230 22 L 300 78 L 270 142"/>
+              <path d="M 300 78 L 332 142"/>
+            </g>
+
+            <!-- Recent fine-scale branches (below T=100) -->
+            <g id="recentBranches" stroke="#0f766e" stroke-width="4" fill="none" stroke-linecap="round">
+              <path d="M 130 142 L 114 225"/>
+              <path d="M 130 142 L 146 225"/>
+              <path d="M 200 142 L 184 225"/>
+              <path d="M 200 142 L 216 225"/>
+              <path d="M 270 142 L 254 225"/>
+              <path d="M 270 142 L 286 225"/>
+              <path d="M 332 142 L 316 225"/>
+              <path d="M 332 142 L 348 225"/>
+            </g>
+
+            <!-- Sampled present-day demes -->
+            <g>
+              <circle cx="114" cy="228" r="5" fill="#ef4444"/><circle cx="146" cy="228" r="5" fill="#ef4444"/>
+              <circle cx="184" cy="228" r="5" fill="#f59e0b"/><circle cx="216" cy="228" r="5" fill="#f59e0b"/>
+              <circle cx="254" cy="228" r="5" fill="#10b981"/><circle cx="286" cy="228" r="5" fill="#10b981"/>
+              <circle cx="316" cy="228" r="5" fill="#3b82f6"/><circle cx="348" cy="228" r="5" fill="#3b82f6"/>
+              <text x="130" y="246" text-anchor="middle" font-size="9" fill="#475569">Deme 1</text>
+              <text x="200" y="246" text-anchor="middle" font-size="9" fill="#475569">Deme 2</text>
+              <text x="270" y="246" text-anchor="middle" font-size="9" fill="#475569">Deme 3</text>
+              <text x="332" y="246" text-anchor="middle" font-size="9" fill="#475569">Deme 4</text>
+            </g>
+          </svg>
+          <div style="font-size:0.8rem;color:var(--muted);margin-top:0.35rem;">Branch opacity reflects spectral weight in <code class="inline">HSK-k</code></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: INTERACTIVE RESULTS EXPLORER -->
+  <section id="explorer">
+    <h2>3. Interactive Results Explorer</h2>
+    <p class="section-lead">
+      Explore every verified result from our simulations and whole-genome 22-autosome <strong>1000 Genomes + HGDP</strong> benchmarks. All charts and tables are rendered directly from the repository's CSV outputs.
+    </p>
+
+    <div class="card">
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="tab-wg">Whole-Genome 1000G + HGDP (22 Chr)</button>
+        <button class="tab-btn" data-tab="tab-sim">4-Regime Simulations &amp; Non-Linear</button>
+        <button class="tab-btn" data-tab="tab-theory">Timescale RV, cM Map &amp; Switch Error</button>
+        <button class="tab-btn" data-tab="tab-scale">Biobank Scalability (N &rarr; 50k+)</button>
+      </div>
+
+      <!-- TAB 1: WHOLE-GENOME 1KG + HGDP -->
+      <div class="tab-pane active" id="tab-wg">
+        <div class="controls-row">
+          <div class="pill-group" id="wgPanelPills">
+            <span class="pill-label">Cohort:</span>
+            <button class="pill active" data-panel="1KG_EUR">1KG EUR (5)</button>
+            <button class="pill" data-panel="1KG_EAS">1KG EAS (5)</button>
+            <button class="pill" data-panel="1KG_AFR">1KG AFR (7)</button>
+            <button class="pill" data-panel="1KG_GLOBAL_26">1KG Global (26)</button>
+            <button class="pill" data-panel="HGDP_EURASIA">HGDP Eurasia (38)</button>
+            <button class="pill" data-panel="HGDP_GLOBAL">HGDP Global (47)</button>
+          </div>
+          <div>
+            <label for="wgMetric" class="pill-label">Metric:</label>
+            <select id="wgMetric" class="metric-select">
+              <option value="pop_acc">5-Fold Population Accuracy (%) &uarr;</option>
+              <option value="pop_macro_f1">5-Fold Macro-F1 (%) &uarr;</option>
+              <option value="median_km">Median Geographic Error (km) &darr;</option>
+              <option value="geo_r2">Geographic Coordinate R&sup2; &uarr;</option>
+              <option value="lat_lambda_all">GWAS Inflation &lambda;_GC (ideal 1.0) &darr;</option>
+              <option value="mr_null_fpr05">Null MR False-Positive Rate (%) &darr;</option>
+              <option value="runtime_s">Wall-Clock Runtime (s, 22 Chr) &darr;</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="wgChart" class="bar-chart"></div>
+        <div class="legend">
+          <span class="legend-item"><span class="swatch" style="background:#0f766e;"></span>HSK-cM (Genetic Map)</span>
+          <span class="legend-item"><span class="swatch" style="background:#2563eb;"></span>HSK-k (Fixed SNPs)</span>
+          <span class="legend-item"><span class="swatch" style="background:#dc2626;"></span>hapla-PCA</span>
+          <span class="legend-item"><span class="swatch" style="background:#7c3aed;"></span>hapla-HSM (Sharing)</span>
+          <span class="legend-item"><span class="swatch" style="background:#92400e;"></span>PBWT-IBD</span>
+          <span class="legend-item"><span class="swatch" style="background:#ea580c;"></span>Common-SNP PCA</span>
+          <span class="legend-item"><span class="swatch" style="background:#16a34a;"></span>30&times; Rare-SNP PCA</span>
+        </div>
+        <div id="wgInsight" class="insight-box"></div>
+        <div class="table-wrap" id="wgTable"></div>
+      </div>
+
+      <!-- TAB 2: 4-REGIME SIMULATIONS -->
+      <div class="tab-pane" id="tab-sim">
+        <div class="controls-row">
+          <div class="pill-group" id="simRegimePills">
+            <span class="pill-label">Demographic Regime:</span>
+            <button class="pill active" data-regime="SteppingStone">2D Stepping-Stone</button>
+            <button class="pill" data-regime="Islands">Discrete Islands</button>
+            <button class="pill" data-regime="Hierarchical">Hierarchical Tree</button>
+            <button class="pill" data-regime="Admixture">Recent Admixture</button>
+          </div>
+          <div>
+            <label for="simMetric" class="pill-label">Metric (Mean &plusmn; SD, 3 seeds):</label>
+            <select id="simMetric" class="metric-select">
+              <option value="deme_knn_acc">Fine-Scale Deme Accuracy (%) &uarr;</option>
+              <option value="spatial_r2">Out-of-Sample Spatial R&sup2; &uarr;</option>
+              <option value="grad_lambda_all">Gradient GWAS &lambda;_GC (ideal 1.0) &darr;</option>
+              <option value="nl_lambda_all">Non-Linear Confounder &lambda;_GC &darr;</option>
+              <option value="mr_null_fpr05">Null MR False-Positive Rate (%) &darr;</option>
+              <option value="grad_causal_power">Causal GWAS Power &uarr;</option>
+            </select>
+          </div>
+        </div>
+        <div id="simChart" class="bar-chart"></div>
+        <div class="legend">
+          <span class="legend-item"><span class="swatch" style="background:#0f766e;"></span>Structured Haplotype Kernels (HSK / MS-HSK)</span>
+          <span class="legend-item"><span class="swatch" style="background:#ea580c;"></span>Common-SNP PCA</span>
+          <span class="legend-item"><span class="swatch" style="background:#16a34a;"></span>WGS Rare-SNP PCA</span>
+          <span class="legend-item"><span class="swatch" style="background:#9333ea;"></span>Non-Linear Embeddings (RBF-KPCA / Isomap / UMAP / AE)</span>
+        </div>
+        <div id="simInsight" class="insight-box"></div>
+      </div>
+
+      <!-- TAB 3: TIMESCALE RV + VARIABLE RECOMB + SWITCH ERROR -->
+      <div class="tab-pane" id="tab-theory">
+        <div class="grid-2">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+              <h3 style="margin:0;font-size:1.05rem;">RV Alignment: HSK-k vs. Time-Truncated True ARG</h3>
+              <div class="pill-group" id="rvModePills">
+                <button class="pill active" data-rv="rv_grid">Stepping-Stone</button>
+                <button class="pill" data-rv="rv_hier">Hierarchical Tree</button>
+              </div>
+            </div>
+            <p style="font-size:0.83rem;color:var(--muted);margin:0.35rem 0 0.5rem;">
+              Off-diagonal Gram RV correlation. Notice the diagonal ridge: <code class="inline">HSK-1</code> mirrors full-tree <code class="inline">T&le;&infin;</code>, while larger <code class="inline">k</code> aligns selectively with recent coalescences (<code class="inline">T&le;100–500</code>).
+            </p>
+            <div id="rvHeatmap"></div>
+            <div id="rvHover" style="font-size:0.82rem;color:var(--primary-dark);margin-top:0.5rem;font-weight:600;min-height:1.3em;">Hover any cell to inspect exact alignment.</div>
+          </div>
+
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+              <h3 style="margin:0;font-size:1.05rem;">Recombination Map &amp; Phasing Robustness</h3>
+              <div class="pill-group" id="theoryRightPills">
+                <button class="pill active" data-mode="recomb">Variable chr22 Map (cM vs k)</button>
+                <button class="pill" data-mode="switch">Phasing Switch Error</button>
+              </div>
+            </div>
+            <div id="theoryRightBody" style="margin-top:0.75rem;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: BIOBANK SCALABILITY -->
+      <div class="tab-pane" id="tab-scale">
+        <div class="grid-2">
+          <div>
+            <h3 style="font-size:1.05rem;margin-bottom:0.4rem;">Empirical Scaling on Mosaic Human Haplotypes (20k SNPs, k=40)</h3>
+            <div class="table-wrap" id="scaleTable"></div>
+            <div class="insight-box" style="margin-top:0.85rem;">
+              On real 1000G <code class="inline">chr22</code> (<code class="inline">N=2,504</code>), matrix-free Lanczos <code class="inline">HSK-40</code> achieves <strong>subspace canonical correlation = 1.000000</strong> vs dense Gram eigendecomposition while running <strong>6.4&times; faster</strong> (<code class="inline">1.29s</code> vs <code class="inline">8.30s</code>). Empirical runtime exponent for randomized <code class="inline">HSK-SVD</code> is <strong>O(N<sup>1.03</sup>)</strong>.
+            </div>
+          </div>
+          <div class="card" style="background:var(--surface-alt);box-shadow:none;">
+            <h3 style="font-size:1.05rem;margin-bottom:0.35rem;">Interactive Biobank Memory Estimator</h3>
+            <p style="font-size:0.84rem;color:var(--muted);margin-top:0;">
+              Estimate matrix memory for your cohort: sparse <code class="inline">&Phi;</code> (<code class="inline">2NW</code> non-zeros, float32/int32 CSR) vs. a dense <code class="inline">N&times;N</code> float64 Gram matrix.
+            </p>
+            <label style="font-size:0.85rem;font-weight:700;display:flex;justify-content:space-between;margin-top:0.75rem;">
+              <span>Cohort Size N (diploids):</span>
+              <span id="estNVal" style="font-family:var(--mono);color:var(--primary);">50,000</span>
+            </label>
+            <input id="estNSlider" type="range" min="1000" max="500000" step="1000" value="50000" />
+
+            <label style="font-size:0.85rem;font-weight:700;display:flex;justify-content:space-between;margin-top:0.75rem;">
+              <span>Number of Genomic Windows W:</span>
+              <span id="estWVal" style="font-family:var(--mono);color:var(--primary);">10,000 (Whole Genome)</span>
+            </label>
+            <input id="estWSlider" type="range" min="500" max="20000" step="500" value="10000" />
+
+            <div class="stat-pills" style="margin-top:1rem;">
+              <div class="stat-pill" style="background:#fff;">
+                <div class="lbl">Matrix-Free Sparse &Phi;</div>
+                <div class="num" id="estSparseRam" style="color:var(--primary);">7.45 GB</div>
+              </div>
+              <div class="stat-pill" style="background:#fff;">
+                <div class="lbl">Dense N&times;N Gram</div>
+                <div class="num" id="estDenseRam" style="color:var(--danger);">18.63 GB</div>
+              </div>
+            </div>
+            <div id="estNote" style="font-size:0.84rem;color:var(--muted);margin-top:0.75rem;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 4: PUBLICATION FIGURES GALLERY -->
+  <section id="figures">
+    <h2>4. Publication Figures</h2>
+    <p class="section-lead">Click any figure to inspect full resolution. All figures are embedded in the <a href="manuscript.pdf" target="_blank" rel="noopener">compiled PDF manuscript</a>.</p>
+    <div class="fig-grid">
+      <div class="fig-card" data-src="assets/exp1_timescale_bandwidth.png" data-cap="Figure 1: Timescale RV alignment between HSK-k and time-truncated true ARGs, standardization ablation, and WMK/WGH bandwidth sweep.">
+        <img src="assets/exp1_timescale_bandwidth.png" alt="Figure 1: Timescale alignment and bandwidth sweep" loading="lazy"/>
+        <div class="fig-card-body"><h4>Figure 1 &mdash; Timescale Filter &amp; Bandwidths</h4><p>HSK-k vs time-truncated true ARG eGRM, standardization (+0.16 R&sup2;), and WMK/WGH sweeps.</p></div>
+      </div>
+      <div class="fig-card" data-src="assets/exp2_multiregime_summary.png" data-cap="Figure 2: Multi-regime, multi-seed benchmark across SteppingStone, Islands, Hierarchical Tree, and Recent Admixture (3 seeds each).">
+        <img src="assets/exp2_multiregime_summary.png" alt="Figure 2: Multi-regime benchmark" loading="lazy"/>
+        <div class="fig-card-body"><h4>Figure 2 &mdash; 4-Regime Simulation Suite</h4><p>HSK vs SNP PCA, WGS rare PCA, and non-linear embeddings (RBF-KPCA, Isomap, UMAP, Autoencoder).</p></div>
+      </div>
+      <div class="fig-card" data-src="assets/exp5_cm_vs_k_variable_recomb.png" data-cap="Figure 3: Fixed SNP-count (k) vs genetic-map (cM) windowing and PBWT-IBD under the real GRCh38 chr22 human recombination map.">
+        <img src="assets/exp5_cm_vs_k_variable_recomb.png" alt="Figure 3: Variable recombination map cM vs k" loading="lazy"/>
+        <div class="fig-card-body"><h4>Figure 3 &mdash; Genetic-Map (cM) vs Fixed-k</h4><p>Real human chr22 hotspots &amp; coldspots: HSK-0.20cM beats fixed-k, PBWT-IBD, and True ARG(T&le;200).</p></div>
+      </div>
+      <div class="fig-card" data-src="assets/exp6_wholegenome_1kg_hgdp.png" data-cap="Figure 4: Whole-genome (22 autosomes) 1000 Genomes (N=2,496) + HGDP (N=768) benchmark vs hapla-PCA, hapla-HSM, and PBWT-IBD.">
+        <img src="assets/exp6_wholegenome_1kg_hgdp.png" alt="Figure 4: Whole-genome 1000G and HGDP benchmark" loading="lazy"/>
+        <div class="fig-card-body"><h4>Figure 4 &mdash; Whole-Genome 1000G + HGDP</h4><p>All 22 autosomes (N=3,264): HSK vs hapla, PBWT-IBD, 30&times; rare PCA, and global &ge;0.5% regularization.</p></div>
+      </div>
+      <div class="fig-card" data-src="assets/exp4_scalability.png" data-cap="Figure 5: Matrix-free sparse HSK-SVD exactness and linear O(N^1.03) scaling up to N=50,000 diploids.">
+        <img src="assets/exp4_scalability.png" alt="Figure 5: Biobank scalability" loading="lazy"/>
+        <div class="fig-card-body"><h4>Figure 5 &mdash; Biobank Scalability (N &rarr; 50k)</h4><p>Matrix-free sparse SVD: 23.4s &amp; 369 MB RAM at 50,000 diploids vs 19.1 GB dense Gram.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 5: HOW TO USE -->
+  <section id="usage">
+    <h2>5. How to Use <code class="inline">haplokernel</code></h2>
+    <p class="section-lead">Drop matrix-free <code class="inline">HSK</code> into any phased genetic epidemiology pipeline in under 15 lines of Python.</p>
+
+    <div class="card">
+      <div class="tabs" id="codeTabs">
+        <button class="tab-btn active" data-ctab="c-install">1. Install</button>
+        <button class="tab-btn" data-ctab="c-cm">2. Genetic-Map cM (Recommended)</button>
+        <button class="tab-btn" data-ctab="c-fixed">3. Fixed-k SNPs</button>
+        <button class="tab-btn" data-ctab="c-vcf">4. From Phased VCF/BCF</button>
+      </div>
+
+      <div class="code-pane" id="c-install">
+        <div class="code-wrap">
+          <button class="copy-btn" data-copy="code-install">Copy</button>
+          <pre id="code-install">git clone https://github.com/samwalrus/haplokernel.git
+cd haplokernel
+python3 -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install -r requirements.txt
+
+# Optional: also install hapla v1.1.0 (requires Python &gt;= 3.11) for competitor benchmarks
+python3.12 -m venv .venv_hapla &amp;&amp; .venv_hapla/bin/pip install hapla</pre>
+        </div>
+      </div>
+
+      <div class="code-pane" id="c-cm" style="display:none;">
+        <div class="code-wrap">
+          <button class="copy-btn" data-copy="code-cm">Copy</button>
+          <pre id="code-cm">import sys
+sys.path.insert(0, "src")
+from haplokernel.kernels import haplotype_spectrum_svd_multichrom
+
+# hap_list: list of per-chromosome uint8 arrays, each shape (N_unrelated, 2, M_chr) in {0, 1}
+#           filtered to common phased SNPs (MAF &gt;= 0.05)
+# cm_list:  list of per-chromosome float64 arrays, each shape (M_chr,) in centiMorgans
+n_ind = hap_list[0].shape[0]
+min_hap_count = max(2, int(round(0.01 * n_ind)))  # universal &gt;= 0.5% haplotype frequency floor
+
+pcs, n_features = haplotype_spectrum_svd_multichrom(
+    hap_list,
+    n_components=10,
+    cm_pos_list=cm_list,
+    window_cm=0.10,               # 0.10–0.20 cM equalizes recombination clock
+    step_cm=0.10,                 # non-overlapping windows (fast); 0.05 for 50% overlap
+    standardize=True,             # 1/sqrt(2p(1-p)) weighting (essential!)
+    min_hap_count=min_hap_count,
+    solver="randomized",          # "lanczos" for machine-precision exactness (N &lt;= 5k)
+    n_iter=6,
+    seed=42,
+)
+# Use `pcs` directly as linear covariates in GWAS (OLS/LMM) or Mendelian Randomization!</pre>
+        </div>
+      </div>
+
+      <div class="code-pane" id="c-fixed" style="display:none;">
+        <div class="code-wrap">
+          <button class="copy-btn" data-copy="code-fixed">Copy</button>
+          <pre id="code-fixed">from haplokernel.kernels import haplotype_spectrum_svd_multichrom
+
+# Without a genetic map: k=20 common array SNPs (~100–500 SNPs/Mb) is a robust default
+n_ind = hap_list[0].shape[0]
+pcs, n_features = haplotype_spectrum_svd_multichrom(
+    hap_list,
+    n_components=10,
+    window_size=20,
+    stride=20,
+    standardize=True,
+    min_hap_count=max(2, int(round(0.01 * n_ind))),
+    solver="randomized",
+    n_iter=6,
+    seed=42,
+)</pre>
+        </div>
+      </div>
+
+      <div class="code-pane" id="c-vcf" style="display:none;">
+        <div class="code-wrap">
+          <button class="copy-btn" data-copy="code-vcf">Copy</button>
+          <pre id="code-vcf"># 1. Filter phased VCF/BCF to unrelated individuals &amp; common biallelic SNPs (MAF &gt;= 0.05)
+bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.bcf \
+  | bcftools query -f '%POS\t[%GT]\n'
+
+# 2. Or use our built-in multi-chromosome bcftools streaming cache script:
+#    scripts/cache_hgdp1kg_22autosomes.py  (interpolates GRCh38 Beagle cM maps automatically)
+.venv/bin/python experiments/exp6_wholegenome_1kg_hgdp.py</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 6: IMPORTANT CAVEATS -->
+  <section id="caveats">
+    <h2>6. Important Caveats &amp; Practical Guidelines</h2>
+    <p class="section-lead">Key methodological constraints and failure modes uncovered during our simulations and 22-autosome real-data validation.</p>
+
+    <div class="grid-3">
+      <div class="caveat critical">
+        <h3>1. Always Apply a &ge;0.5% Haplotype Frequency Floor on Global Cohorts</h3>
+        <p>
+          Keeping raw doubleton haplotypes (<code class="inline">min_hap_count=2</code>) across multi-continental datasets allows cryptic pairs and bottlenecked isolates to hijack top PCs under <code class="inline">1/&radic;(2p(1&minus;p))</code> scaling (dropping 1KG-Global accuracy from 88.7% to 75.7%). Always set <code class="inline">min_hap_count = max(2, int(0.01 * N))</code>.
+        </p>
+      </div>
+      <div class="caveat">
+        <h3>2. Phased Input &amp; Switch-Error Ceiling</h3>
+        <p>
+          <code class="inline">HSK</code> requires phased haplotypes (routine in SHAPEIT5/Eagle2 imputed cohorts). At typical human phasing switch-error rates (0.5–1.0%), <code class="inline">HSK-10/20/40</code> barely degrade; if phasing is noisy (SER &ge; 5%), avoid long windows (<code class="inline">k &ge; 40</code>) and stay at <code class="inline">k=10–20</code> or <code class="inline">0.05–0.10 cM</code>.
+        </p>
+      </div>
+      <div class="caveat tip">
+        <h3>3. Prefer Genetic-Map (cM) Windows Over Long Fixed-k</h3>
+        <p>
+          Across recombination hotspots—especially in high-diversity African cohorts—fixed <code class="inline">k=40</code> windows span erratic genetic distances and distort geography (1,960 km in 1KG-AFR). Genetic-map <code class="inline">HSK-0.10/0.20cM</code> preserves both 97.9% accuracy and 669 km geography. Never let windows cross chromosome boundaries.
+        </p>
+      </div>
+      <div class="caveat critical">
+        <h3>4. Don't Use UMAP, Autoencoders, or Raw Sharing (HSM) as MR Covariates</h3>
+        <p>
+          While <code class="inline">UMAP(HSK)</code> makes crisp 2D maps and <code class="inline">hapla-HSM</code> excels at discrete clustering, non-linear embeddings and heavy-tailed sharing profiles distort continuous environmental clines and inflate null MR FPR (21–100%). Use <strong>linear spectral PCs</strong> of <code class="inline">HSK</code> (or <code class="inline">hapla-PCA</code>) in regressions.
+        </p>
+      </div>
+      <div class="caveat">
+        <h3>5. Remove Close Relatives Before Computing PCs</h3>
+        <p>
+          First- and second-degree relatives share megabase-scale haplotypes and will dominate top <code class="inline">HSK</code> eigenvectors. Fit <code class="inline">HSK-SVD</code> on an unrelated subset (as in our gnomAD HQ unrelated filter) and project related samples onto the resulting haplotype loadings if needed.
+        </p>
+      </div>
+      <div class="caveat tip">
+        <h3>6. Pure-Python Encoder vs. Biobank Whole-Genome Speed</h3>
+        <p>
+          Our matrix-free SVD scales linearly at <code class="inline">O(N<sup>1.03</sup>)</code>, while the window bit-packer is currently pure Python/NumPy (~5–10s per continental 22-chr panel; 47s at N=2,496). For 500k-sample whole-genome biobanks, use <code class="inline">solver="randomized"</code>, non-overlapping windows, or compile the window encoder to Cython/C.
+        </p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="lightbox" id="lightbox">
+  <img id="lbImg" src="" alt="Expanded figure" />
+  <div class="lightbox-cap" id="lbCap"></div>
+  <button class="btn btn-outline" id="lbClose">Close (Esc)</button>
+</div>
+
+<footer>
+  <strong>haplokernel</strong> &mdash; Sam Neaves (2026). Open-source code, simulations, and real 1000 Genomes + HGDP benchmarks.
+  <br />
+  <a href="manuscript.pdf" target="_blank" rel="noopener" style="color:var(--primary);">Manuscript PDF</a> &bull;
+  <a href="research_plan.md" style="color:var(--primary);">Research Plan</a>
+</footer>
+
+<script src="data.js"></script>
+<script>
+(function() {
+  const D = window.HAPLOKERNEL_DATA;
+
+  /* ---------- 1. INTERACTIVE TIMESCALE SLIDER ---------- */
+  const ks = [1, 3, 5, 10, 20, 40, 80];
+  const kSlider = document.getElementById('kSlider');
+  const kSliderVal = document.getElementById('kSliderVal');
+  const tsR2 = document.getElementById('tsR2');
+  const tsLam = document.getElementById('tsLam');
+  const tsRvRec = document.getElementById('tsRvRec');
+  const tsRvAnc = document.getElementById('tsRvAnc');
+  const tsExplain = document.getElementById('tsExplain');
+  const ancGrp = document.getElementById('ancientBranches');
+  const recGrp = document.getElementById('recentBranches');
+
+  function updateTimescale() {
+    const idx = parseInt(kSlider.value, 10);
+    const k = ks[idx];
+    const row = D.hsk_std_ablation.find(r => r.k === k && r.standardized === true);
+    const rvRow = D.rv_grid.values[idx];
+    const rv100 = rvRow[2]; // T<=100
+    const rvInf = rvRow[6]; // T<=Inf
+
+    kSliderVal.textContent = k === 1 ? 'k = 1 (Standard SNP PCA)' : `k = ${k} common SNPs`;
+    tsR2.textContent = row.spatial_r2.toFixed(3);
+    tsLam.textContent = row.grad_lambda_gc.toFixed(3);
+    tsRvRec.textContent = rv100.toFixed(3);
+    tsRvAnc.textContent = rvInf.toFixed(3);
+
+    // Visual emphasis on coalescent tree branches
+    const tFrac = idx / (ks.length - 1); // 0 at k=1, 1 at k=80
+    ancGrp.setAttribute('opacity', (1.0 - 0.72 * tFrac).toFixed(2));
+    ancGrp.setAttribute('stroke-width', (5.0 - 2.6 * tFrac).toFixed(1));
+    recGrp.setAttribute('opacity', (0.28 + 0.72 * tFrac).toFixed(2));
+    recGrp.setAttribute('stroke-width', (2.2 + 3.0 * tFrac).toFixed(1));
+
+    if (k === 1) {
+      tsExplain.innerHTML = '<strong>k = 1 (Ancient Drift):</strong> Mathematically identical to the standard VanRaden/Patterson SNP GRM (r = 1.000000). Dominated by deep ancient coalescences (RV = 0.970 vs full tree), missing the recent T=100 regional split.';
+    } else if (k <= 10) {
+      tsExplain.innerHTML = `<strong>k = ${k} (Transitional Scale):</strong> Short local haplotype blocks begin filtering out ancient drift, lifting spatial R&sup2; from 0.462 to <strong>${row.spatial_r2.toFixed(3)}</strong> and cutting GWAS inflation from 1.356 to <strong>${row.grad_lambda_gc.toFixed(3)}</strong>.`;
+    } else if (k <= 40) {
+      tsExplain.innerHTML = `<strong>k = ${k} (Optimal Recent Filter):</strong> Window span targets recent recombination-clock ancestry (RV = <strong>${rv100.toFixed(3)}</strong> vs T&le;100 ARG), recovering <strong>${Math.round(row.spatial_r2 / 0.751 * 100)}%</strong> of the optimal time-truncated true ARG oracle while remaining robust to 0.5–1% phasing errors.`;
+    } else {
+      tsExplain.innerHTML = `<strong>k = 80 (Ultra-Recent / Sparse Limit):</strong> Maximizes alignment with very recent branches (RV = ${rv100.toFixed(3)} vs T&le;100), but windows begin fragmenting into rarer alleles—slightly lowering continuous R&sup2; (${row.spatial_r2.toFixed(3)}) and increasing sensitivity to phasing switch errors.`;
+    }
+  }
+  kSlider.addEventListener('input', updateTimescale);
+  updateTimescale();
+
+  /* ---------- 2. TABS ---------- */
+  document.querySelectorAll('.tabs .tab-btn[data-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tabs .tab-btn[data-tab]').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.tab).classList.add('active');
+    });
+  });
+  document.querySelectorAll('#codeTabs .tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#codeTabs .tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.code-pane').forEach(p => p.style.display = 'none');
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.ctab).style.display = 'block';
+    });
+  });
+
+  /* ---------- 3. TAB 1: WHOLE-GENOME 1000G + HGDP EXPLORER ---------- */
+  let wgPanel = '1KG_EUR';
+  const wgMetricSel = document.getElementById('wgMetric');
+
+  const WG_INSIGHTS = {
+    '1KG_EUR': '<strong>1KG EUR (5 European populations, N=514, 22 autosomes):</strong> HSK-k=40 reaches the highest accuracy (<strong>91.1%</strong>, HSK-k=20 90.9%), beating hapla-PCA (82.1–85.4%) and Common-SNP PCA (82.7%). Genetic-map <strong>HSK-0.20cM</strong> achieves the lowest European geographic error (<strong>899 km</strong> vs 1,181 km SNP PCA and 2,054 km hapla-HSM) with &lambda;_GC = 1.002 and 0% null MR FPR.',
+    '1KG_EAS': '<strong>1KG EAS (5 East Asian populations, N=501, 22 autosomes):</strong> HSK-k=20 reaches <strong>93.4%</strong> accuracy with &lambda;_GC = 1.001 and 0% null MR FPR; HSK-0.20cM achieves the lowest geographic error (<strong>284 km</strong> vs 391 km SNP PCA). Notably, hapla-HSM separates clusters (94.6%) but inflates GWAS (&lambda;_GC = 1.247) and null MR FPR (<strong>21.7%</strong>).',
+    '1KG_AFR': '<strong>1KG AFR (7 African populations, N=661, 22 autosomes):</strong> Genetic-map <strong>HSK-0.20cM</strong> hits <strong>97.9%</strong> accuracy (+10.1% over Common-SNP PCA, +3.3% over hapla-PCA, +5.8% over PBWT-IBD) while completely fixing the hotspot-driven geographic distortion of fixed HSK-k=40 (<strong>669 km</strong> vs 1,960 km) and hapla-HSM (1,777 km).',
+    '1KG_GLOBAL_26': '<strong>1KG Global (26 populations, N=2,496, 22 autosomes):</strong> Applying the universal &ge;0.5% haplotype frequency floor lifts HSK-k=20 by +13.0 points (75.7% &rarr; <strong>88.7%</strong>), beating hapla-PCA (88.3%) and achieving the <strong>lowest global geographic error of any method (915 km</strong> vs 1,206 km SNP PCA and 1,297 km hapla-PCA).',
+    'HGDP_EURASIA': '<strong>HGDP Eurasia (38 populations, N=685, 22 autosomes):</strong> HSK-k=20 achieves the highest accuracy (<strong>87.3%</strong>) and Macro-F1 (<strong>83.3%</strong>, +13.1 points over SNP PCA) with 4.5% null MR FPR. Meanwhile 30&times; Rare-SNP PCA collapses to 68.0% accuracy and <strong>100% MR FPR</strong>, and hapla-HSM inflates MR FPR to 21.1%.',
+    'HGDP_GLOBAL': '<strong>HGDP Global (47 global populations, N=768, 22 autosomes):</strong> With the &ge;0.5% frequency floor, <strong>HSK-0.10cM</strong> achieves the <strong>highest 47-population accuracy of any method (86.7%</strong>, Macro-F1 76.6%, beating hapla-HSM 85.8%, hapla-PCA 83.5%, and SNP PCA 80.7%) and 492 km error (459 km at min_count=25).'
+  };
+
+  function wgColor(m) {
+    if (m.startsWith('HSK-0.')) return '#0f766e';
+    if (m.startsWith('HSK-k')) return '#2563eb';
+    if (m.startsWith('hapla-HSM')) return '#7c3aed';
+    if (m.startsWith('hapla')) return '#dc2626';
+    if (m.startsWith('PBWT')) return '#92400e';
+    if (m.startsWith('Common')) return '#ea580c';
+    if (m.startsWith('Rare')) return '#16a34a';
+    return '#64748b';
+  }
+
+  function formatMetric(metric, v) {
+    if (v === null || v === undefined) return '—';
+    if (metric === 'pop_acc' || metric === 'pop_macro_f1' || metric === 'mr_null_fpr05' || metric === 'deme_knn_acc' || metric === 'grad_causal_power') {
+      return (v * 100).toFixed(1) + '%';
+    }
+    if (metric === 'median_km') return Math.round(v).toLocaleString() + ' km';
+    if (metric === 'runtime_s') return v.toFixed(1) + 's';
+    return v.toFixed(3);
+  }
+
+  function renderWG() {
+    const metric = wgMetricSel.value;
+    const isGlobal = (wgPanel === '1KG_GLOBAL_26' || wgPanel === 'HGDP_GLOBAL');
+    let rows = D.exp6.filter(r => r.panel === wgPanel && r.method !== 'Unadjusted' && r.method !== 'Oracle Coords');
+    // For global panels, show regularized >=0.5% HSK prominently alongside key methods
+    const keepOrder = isGlobal
+      ? ['Common-SNP PCA', 'Rare-SNP PCA (30x WGS)', 'HSK-k=20 (>=0.5% freq)', 'HSK-0.10cM (>=0.5% freq)', 'HSK-k=20 (Common)', 'hapla-PCA (k=20)', 'hapla-PCA (Adaptive cM)', 'hapla-HSM (Sharing)', 'PBWT-IBD (>=0.5cM)']
+      : ['Common-SNP PCA', 'Rare-SNP PCA (30x WGS)', 'HSK-k=20 (Common)', 'HSK-k=40 (Common)', 'HSK-0.10cM (Common)', 'HSK-0.20cM (Common)', 'hapla-PCA (k=20)', 'hapla-PCA (Adaptive cM)', 'hapla-HSM (Sharing)', 'PBWT-IBD (>=0.5cM)'];
+    rows = keepOrder.map(m => rows.find(r => r.method === m)).filter(Boolean);
+
+    const validVals = rows.map(r => r[metric]).filter(v => v !== null && v !== undefined);
+    const chartEl = document.getElementById('wgChart');
+    if (validVals.length === 0) {
+      chartEl.innerHTML = '<div style="padding:1.25rem;text-align:center;color:var(--muted);background:var(--surface-alt);border-radius:8px;">GWAS/MR stress tests were evaluated on continental clines (<strong>1KG EUR</strong>, <strong>1KG EAS</strong>, and <strong>HGDP Eurasia</strong>). Switch cohort or metric to inspect.</div>';
+    } else {
+      const lowerBetter = ['median_km', 'mr_null_fpr05', 'runtime_s'].includes(metric);
+      const idealOne = (metric === 'lat_lambda_all');
+      let bestVal = null;
+      if (idealOne) {
+        bestVal = validVals.reduce((a, b) => Math.abs(a - 1.0) <= Math.abs(b - 1.0) ? a : b);
+      } else {
+        bestVal = lowerBetter ? Math.min(...validVals) : Math.max(...validVals);
+      }
+      const maxVal = Math.max(...validVals, idealOne ? 1.3 : (metric === 'mr_null_fpr05' ? 0.25 : 0.01));
+
+      chartEl.innerHTML = rows.map(r => {
+        const v = r[metric];
+        const pct = v !== null ? Math.min(100, Math.max(1.5, (v / maxVal) * 100)) : 0;
+        const isBest = v !== null && Math.abs(v - bestVal) < 1e-6;
+        let refHtml = '';
+        if (idealOne) refHtml = `<div class="bar-ref-line" style="left:${(1.0 / maxVal) * 100}%;" title="Ideal = 1.0"></div>`;
+        if (metric === 'mr_null_fpr05') refHtml = `<div class="bar-ref-line" style="left:${(0.05 / maxVal) * 100}%;" title="Nominal 5%"></div>`;
+        return `<div class="bar-row">
+          <div class="bar-label" title="${r.method}">${r.method}</div>
+          <div class="bar-track">${refHtml}<div class="bar-fill" style="width:${pct}%;background:${wgColor(r.method)};"></div></div>
+          <div class="bar-val">${formatMetric(metric, v)}${isBest ? '<span class="best-tag">BEST</span>' : ''}</div>
+        </div>`;
+      }).join('');
+    }
+
+    document.getElementById('wgInsight').innerHTML = WG_INSIGHTS[wgPanel];
+
+    // Table
+    const hasGwas = rows.some(r => r.lat_lambda_all !== null);
+    document.getElementById('wgTable').innerHTML = `<table class="data-table">
+      <thead><tr>
+        <th>Method</th><th>Pop Acc</th><th>Macro-F1</th><th>Geo R&sup2;</th><th>Median km</th>
+        ${hasGwas ? '<th>GWAS &lambda;<sub>GC</sub></th><th>Null MR FPR</th>' : ''}
+        <th>Runtime</th>
+      </tr></thead>
+      <tbody>${rows.map(r => `<tr>
+        <td>${r.method}</td>
+        <td>${formatMetric('pop_acc', r.pop_acc)}</td>
+        <td>${formatMetric('pop_macro_f1', r.pop_macro_f1)}</td>
+        <td>${formatMetric('geo_r2', r.geo_r2)}</td>
+        <td>${formatMetric('median_km', r.median_km)}</td>
+        ${hasGwas ? `<td>${formatMetric('lat_lambda_all', r.lat_lambda_all)}</td><td>${formatMetric('mr_null_fpr05', r.mr_null_fpr05)}</td>` : ''}
+        <td>${formatMetric('runtime_s', r.runtime_s)}</td>
+      </tr>`).join('')}</tbody></table>`;
+  }
+
+  document.querySelectorAll('#wgPanelPills .pill').forEach(p => {
+    p.addEventListener('click', () => {
+      document.querySelectorAll('#wgPanelPills .pill').forEach(x => x.classList.remove('active'));
+      p.classList.add('active');
+      wgPanel = p.dataset.panel;
+      renderWG();
+    });
+  });
+  wgMetricSel.addEventListener('change', renderWG);
+  renderWG();
+
+  /* ---------- 4. TAB 2: 4-REGIME SIMULATIONS ---------- */
+  let simRegime = 'SteppingStone';
+  const simMetricSel = document.getElementById('simMetric');
+  const SIM_INSIGHTS = {
+    'SteppingStone': '<strong>Recent 2D Stepping-Stone Grid (T=100 gen, 3 seeds):</strong> Common-SNP HSK-40 reaches <strong>R&sup2;=0.699</strong> and cuts null MR FPR from <strong>64.8% &rarr; 23.2%</strong> (beating WGS Rare-SNP PCA on accuracy and GWAS &lambda;_GC=1.088). RBF-KPCA (72.2% MR FPR), UMAP (49.5%), and Autoencoder (91.2%) fail as covariates.',
+    'Islands': '<strong>Discrete Islands (6 islands, T=150 gen, 3 seeds):</strong> HSK-40 achieves <strong>89.7%</strong> accuracy (matching WGS Rare-SNP PCA 89.6%) and slashes null MR FPR from <strong>33.3% &rarr; 8.2%</strong> (near-nominal 5%), while UMAP (39.3%) and Autoencoder (68.0%) worsen MR bias.',
+    'Hierarchical': '<strong>3-Level Hierarchical Split Tree (T=80/350/1500, 3 seeds):</strong> HSK-40 leads fine-scale 8-deme accuracy (<strong>87.1%</strong> vs 75.7% SNP PCA) and MS-HSK achieves the tightest gradient &lambda;_GC (<strong>1.006</strong>). Isomap breaks on disconnected clusters (&lambda;_GC=1.127), and Autoencoder explodes (&lambda;_GC=2.948).',
+    'Admixture': '<strong>Recent Admixture Cline (T_admix=15 gen, 3 seeds):</strong> HSK-40 leads fine-scale accuracy (<strong>47.4%</strong> vs 37.3% SNP PCA and 46.3% Rare-SNP PCA) and HSK-20/40 cut null MR FPR from <strong>60.7% &rarr; 33.8–34.5%</strong> while increasing causal GWAS power.'
+  };
+
+  function simColor(m) {
+    if (m.includes('HSK')) return '#0f766e';
+    if (m.startsWith('Common')) return '#ea580c';
+    if (m.startsWith('Rare')) return '#16a34a';
+    if (m.includes('WMK') || m.includes('WGH')) return '#0284c7';
+    return '#9333ea';
+  }
+
+  function renderSim() {
+    const metric = simMetricSel.value;
+    const order = ['Common-SNP PCA', 'Rare-SNP PCA (WGS)', 'HSK-10 (Common)', 'HSK-20 (Common)', 'HSK-40 (Common)', 'MS-HSK (1,10,30)', 'WMK-20 (Sharp)', 'RBF-KPCA (SNPs)', 'Isomap (SNPs)', 'UMAP (SNP PCs)', 'UMAP (MS-HSK)', 'Autoencoder (SNP PCs)'];
+    const mRows = D.exp2_mean.filter(r => r.regime === simRegime);
+    const sRows = D.exp2_std.filter(r => r.regime === simRegime);
+    const rows = order.map(m => {
+      const mr = mRows.find(x => x.method === m);
+      const sr = sRows.find(x => x.method === m);
+      return mr ? { method: m, val: mr[metric], sd: sr ? (sr[metric] || 0) : 0 } : null;
+    }).filter(Boolean);
+
+    const idealOne = metric.includes('lambda');
+    const lowerBetter = metric === 'mr_null_fpr05';
+    const maxVal = Math.max(...rows.map(r => r.val + r.sd), idealOne ? 1.4 : 0.25);
+    const bestVal = idealOne
+      ? rows.reduce((a, b) => Math.abs(a.val - 1.0) <= Math.abs(b.val - 1.0) ? a : b).val
+      : (lowerBetter ? Math.min(...rows.map(r => r.val)) : Math.max(...rows.map(r => r.val)));
+
+    document.getElementById('simChart').innerHTML = rows.map(r => {
+      const pct = Math.min(100, Math.max(1.5, (r.val / maxVal) * 100));
+      const lo = Math.max(0, ((r.val - r.sd) / maxVal) * 100);
+      const hi = Math.min(100, ((r.val + r.sd) / maxVal) * 100);
+      const isBest = Math.abs(r.val - bestVal) < 1e-6;
+      let refHtml = '';
+      if (idealOne) refHtml = `<div class="bar-ref-line" style="left:${(1.0 / maxVal) * 100}%;"></div>`;
+      if (metric === 'mr_null_fpr05') refHtml = `<div class="bar-ref-line" style="left:${(0.05 / maxVal) * 100}%;"></div>`;
+      return `<div class="bar-row">
+        <div class="bar-label">${r.method}</div>
+        <div class="bar-track">
+          ${refHtml}
+          <div class="bar-fill" style="width:${pct}%;background:${simColor(r.method)};"></div>
+          ${r.sd > 0 ? `<div class="bar-err" style="left:${lo}%;width:${Math.max(0.5, hi - lo)}%;"></div>` : ''}
+        </div>
+        <div class="bar-val">${formatMetric(metric, r.val)}${isBest ? '<span class="best-tag">BEST</span>' : ''}</div>
+      </div>`;
+    }).join('');
+    document.getElementById('simInsight').innerHTML = SIM_INSIGHTS[simRegime];
+  }
+  document.querySelectorAll('#simRegimePills .pill').forEach(p => {
+    p.addEventListener('click', () => {
+      document.querySelectorAll('#simRegimePills .pill').forEach(x => x.classList.remove('active'));
+      p.classList.add('active');
+      simRegime = p.dataset.regime;
+      renderSim();
+    });
+  });
+  simMetricSel.addEventListener('change', renderSim);
+  renderSim();
+
+  /* ---------- 5. TAB 3: RV HEATMAP + RECOMB + SWITCH ERROR ---------- */
+  let rvKey = 'rv_grid';
+  function viridisColor(v) {
+    // Smooth perceptual teal-blue-gold palette from 0.2 -> 1.0
+    const t = Math.max(0, Math.min(1, (v - 0.2) / 0.8));
+    const r = Math.round(30 + 215 * Math.pow(t, 2.2));
+    const g = Math.round(58 + 165 * Math.pow(t, 0.9));
+    const b = Math.round(138 - 78 * Math.pow(t, 1.5));
+    return `rgb(${r},${g},${b})`;
+  }
+  function renderHeatmap() {
+    const hm = D[rvKey];
+    const ncols = hm.cols.length + 1;
+    let html = `<div class="heatmap-grid" style="grid-template-columns: 74px repeat(${hm.cols.length}, 1fr);">`;
+    html += `<div></div>` + hm.cols.map(c => `<div class="hm-hdr">${c}</div>`).join('');
+    hm.rows.forEach((rLbl, i) => {
+      html += `<div class="hm-row-lbl">${rLbl}</div>`;
+      hm.values[i].forEach((val, j) => {
+        const txtCol = val > 0.78 ? '#0f172a' : '#ffffff';
+        html += `<div class="hm-cell" style="background:${viridisColor(val)};color:${txtCol};" data-r="${rLbl}" data-c="${hm.cols[j]}" data-v="${val.toFixed(3)}">${val.toFixed(2)}</div>`;
+      });
+    });
+    html += '</div>';
+    const wrap = document.getElementById('rvHeatmap');
+    wrap.innerHTML = html;
+    wrap.querySelectorAll('.hm-cell').forEach(cell => {
+      cell.addEventListener('mouseenter', () => {
+        document.getElementById('rvHover').textContent = `${cell.dataset.r} vs True ARG (${cell.dataset.c}): Off-diagonal Gram RV = ${cell.dataset.v}`;
+      });
+    });
+  }
+  document.querySelectorAll('#rvModePills .pill').forEach(p => {
+    p.addEventListener('click', () => {
+      document.querySelectorAll('#rvModePills .pill').forEach(x => x.classList.remove('active'));
+      p.classList.add('active');
+      rvKey = p.dataset.rv;
+      renderHeatmap();
+    });
+  });
+  renderHeatmap();
+
+  let theoryRightMode = 'recomb';
+  function renderTheoryRight() {
+    const el = document.getElementById('theoryRightBody');
+    if (theoryRightMode === 'recomb') {
+      const order = ['Common-SNP PCA', 'Rare-SNP PCA (WGS)', 'PBWT-IBD (>=1.00cM)', 'HSK-k=20', 'HSK-k=40', 'HSK-0.10cM', 'HSK-0.20cM', 'True ARG (T<=200)'];
+      const rows = order.map(m => D.exp5.find(x => x.method === m)).filter(Boolean);
+      el.innerHTML = `<div class="bar-chart">` + rows.map(r => {
+        const col = r.method.includes('cM') && r.method.startsWith('HSK') ? '#0f766e' : (r.method.startsWith('HSK') ? '#2563eb' : (r.method.startsWith('PBWT') ? '#92400e' : (r.method.startsWith('True') ? '#dc2626' : '#ea580c')));
+        const isBest = r.method === 'HSK-0.20cM';
+        return `<div class="bar-row" style="grid-template-columns:150px 1fr 72px;">
+          <div class="bar-label">${r.method}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${(r.spatial_r2 / 0.90)*100}%;background:${col};"></div></div>
+          <div class="bar-val">${r.spatial_r2.toFixed(3)}${isBest ? '<span class="best-tag">BEST</span>' : ''}</div>
+        </div>`;
+      }).join('') + `</div><div class="insight-box">Under real GRCh38 <code class="inline">chr22</code> recombination hotspots &amp; coldspots, <strong>HSK-0.20cM</strong> (R&sup2;=0.837, deme acc 66.2%) beats fixed HSK-k=40 (0.817), PBWT-IBD (0.778), and even the unweighted True ARG(T&le;200) oracle (0.821).</div>`;
+    } else {
+      const rates = [0.0, 0.005, 0.01, 0.02, 0.05, 0.10];
+      const meths = ['HSK-10', 'HSK-20', 'HSK-40', 'WGH-20', 'WMK-20'];
+      el.innerHTML = `<table class="data-table"><thead><tr><th>Switch Rate</th>${meths.map(m => `<th>${m}</th>`).join('')}</tr></thead><tbody>` +
+        rates.map(sr => `<tr><td>${(sr*100).toFixed(1)}%</td>` + meths.map(m => {
+          const r = D.switch_error.find(x => Math.abs(x.switch_rate - sr) < 1e-6 && x.method === m);
+          const v = r ? r.spatial_r2 : null;
+          const style = (v !== null && v < 0.462) ? 'color:#b91c1c;font-weight:700;' : (v >= 0.70 ? 'color:#0f766e;font-weight:700;' : '');
+          return `<td style="${style}">${v !== null ? v.toFixed(3) : '—'}</td>`;
+        }).join('') + `</tr>`).join('') +
+        `</tbody></table><div class="insight-box"><strong>Bias–robustness trade-off (Common-SNP PCA baseline = 0.462):</strong> At realistic phasing error (0.5–1.0%), HSK-10/20/40 show virtually zero degradation. Under severe 10% switch error, HSK-40 collapses (0.045) while <strong>HSK-20 remains rock-solid (0.656)</strong>.</div>`;
+    }
+  }
+  document.querySelectorAll('#theoryRightPills .pill').forEach(p => {
+    p.addEventListener('click', () => {
+      document.querySelectorAll('#theoryRightPills .pill').forEach(x => x.classList.remove('active'));
+      p.classList.add('active');
+      theoryRightMode = p.dataset.mode;
+      renderTheoryRight();
+    });
+  });
+  renderTheoryRight();
+
+  /* ---------- 6. TAB 4: SCALABILITY TABLE & COHORT ESTIMATOR ---------- */
+  document.getElementById('scaleTable').innerHTML = `<table class="data-table">
+    <thead><tr><th>N Diploids</th><th>rSVD Time</th><th>Lanczos</th><th>Dense Gram</th><th>Sparse &Phi; RAM</th><th>Dense Gram RAM</th></tr></thead>
+    <tbody>${D.exp4.map(r => `<tr>
+      <td>${r.N.toLocaleString()}</td>
+      <td style="color:var(--primary);font-weight:700;">${r.time_rand_svd_s.toFixed(2)}s</td>
+      <td>${r.time_lanczos_s !== null ? r.time_lanczos_s.toFixed(2) + 's' : '—'}</td>
+      <td>${r.time_dense_gram_s !== null ? r.time_dense_gram_s.toFixed(2) + 's' : 'O(N&sup3;)'}</td>
+      <td style="color:var(--primary);font-weight:700;">${r.csr_mem_mb.toFixed(1)} MB</td>
+      <td style="color:${r.dense_gram_mem_mb > 1000 ? '#b91c1c' : 'inherit'};">${r.dense_gram_mem_mb >= 1024 ? (r.dense_gram_mem_mb/1024).toFixed(1) + ' GB' : r.dense_gram_mem_mb.toFixed(1) + ' MB'}</td>
+    </tr>`).join('')}</tbody></table>`;
+
+  const estN = document.getElementById('estNSlider');
+  const estW = document.getElementById('estWSlider');
+  function fmtBytes(mb) {
+    if (mb >= 1024 * 1024) return (mb / (1024 * 1024)).toFixed(2) + ' TB';
+    if (mb >= 1024) return (mb / 1024).toFixed(2) + ' GB';
+    return mb.toFixed(0) + ' MB';
+  }
+  function updateEstimator() {
+    const N = parseInt(estN.value, 10);
+    const W = parseInt(estW.value, 10);
+    document.getElementById('estNVal').textContent = N.toLocaleString();
+    document.getElementById('estWVal').textContent = `${W.toLocaleString()} windows${W >= 10000 ? ' (Whole Genome)' : ''}`;
+    // CSR float32 data (4B) + int32 indices (4B) for <= 2*N*W nonzeros + indptr
+    const sparseMB = (2 * N * W * 8 + (N + 1) * 4) / (1024 * 1024);
+    const denseMB = (N * N * 8) / (1024 * 1024);
+    document.getElementById('estSparseRam').textContent = fmtBytes(sparseMB);
+    document.getElementById('estDenseRam').textContent = fmtBytes(denseMB);
+    const ratio = denseMB / sparseMB;
+    document.getElementById('estNote').innerHTML = ratio >= 1
+      ? `Matrix-free sparse &Phi; uses <strong>${ratio.toFixed(1)}&times; less memory</strong> than a dense N&times;N Gram matrix (and avoids O(N&sup3;) eigendecomposition).`
+      : `At small N (&lt; 2W), both sparse &Phi; and dense Gram fit easily in RAM; sparse SVD becomes essential as N grows beyond ~10,000.`;
+  }
+  estN.addEventListener('input', updateEstimator);
+  estW.addEventListener('input', updateEstimator);
+  updateEstimator();
+
+  /* ---------- 7. LIGHTBOX & COPY BUTTONS ---------- */
+  const lb = document.getElementById('lightbox');
+  const lbImg = document.getElementById('lbImg');
+  const lbCap = document.getElementById('lbCap');
+  document.querySelectorAll('.fig-card').forEach(c => {
+    c.addEventListener('click', () => {
+      lbImg.src = c.dataset.src;
+      lbCap.textContent = c.dataset.cap;
+      lb.classList.add('open');
+    });
+  });
+  function closeLb() { lb.classList.remove('open'); }
+  document.getElementById('lbClose').addEventListener('click', closeLb);
+  lb.addEventListener('click', e => { if (e.target === lb) closeLb(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLb(); });
+
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const text = document.getElementById(btn.dataset.copy).textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        const old = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => btn.textContent = old, 1400);
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+# Python environments & bytecode
+.venv/
+.venv_hapla/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Large genomic datasets, downloaded VCF/BCFs, genetic maps & caches
+data/
+*.vcf
+*.vcf.gz
+*.vcf.gz.tbi
+*.bcf
+*.bcf.csi
+*.npz
+*.map.zip
+
+# LaTeX build artifacts (keep .tex and compiled .pdf)
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.toc
+paper/*.bbl
+paper/*.blg
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
+
+# OS & editor files
+.DS_Store
+.vscode/
+.idea/
+*.swp
+tmp/
