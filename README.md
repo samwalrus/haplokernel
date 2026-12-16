@@ -162,11 +162,12 @@ bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.b
 .venv/bin/python experiments/exp5_cm_vs_k_variable_recomb.py         # Figure 3: 10-seed real chr22 map cM vs k vs PBWT-IBD
 
 # Phase 2: Real Human Genomes & Scalability
-.venv/bin/python experiments/exp4_scalability_benchmark.py           # Figure 5: Exactness, O(N^1.04) & whole-process peak RSS
+.venv/bin/python experiments/exp4_scalability_benchmark.py           # Figure 6: Exactness, O(N^1.04) & whole-process peak RSS
 
 # Whole-Genome 22-Autosome HGDP + 1000 Genomes (gnomAD GRCh38 BCFs + Beagle maps)
 .venv/bin/python scripts/cache_hgdp1kg_22autosomes.py
 .venv/bin/python experiments/exp6_wholegenome_1kg_hgdp.py            # Figure 4 + OOS transfer + min_hap_count sweep
+.venv/bin/python experiments/plot_geo_pc_maps.py                     # Figure 5: Geographic PC maps (Eurasia & Europe)
 
 # Rebuild interactive website data directly from results/*.csv
 .venv/bin/python scripts/build_docs_data.py
