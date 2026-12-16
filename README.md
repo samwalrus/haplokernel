@@ -3,12 +3,12 @@
 **Structured Haplotype Spectrum Kernels (`HSK`) for Fine-Scale Population Structure and Confounding Control in GWAS and Mendelian Randomization**
 
 [![Manuscript PDF](https://img.shields.io/badge/Manuscript-PDF-b31b1b.svg)](paper/manuscript.pdf)
-[![Interactive Explorer](https://img.shields.io/badge/Website-Interactive%20Explorer-0f766e.svg)](docs/index.html)
+[![Interactive Explorer](https://img.shields.io/badge/Website-Interactive%20Explorer-0f766e.svg)](https://samwalrus.github.io/haplokernel/)
 
 `haplokernel` is the research codebase, reproducible benchmark suite, and reference Python implementation for:
 
 > **Structured Haplotype Spectrum Kernels as Tunable Timescale Filters for Fine-Scale Population Structure and Confounding Control in GWAS and Mendelian Randomization**  
-> Sam Neaves (2026) — [Manuscript PDF](paper/manuscript.pdf) | [Markdown Draft](paper/manuscript.md) | [LaTeX Source](paper/manuscript.tex) | [Interactive Project Website](docs/index.html)
+> Sam Neaves (2026) — [Interactive Project Website](https://samwalrus.github.io/haplokernel/) | [Manuscript PDF](https://samwalrus.github.io/haplokernel/manuscript.pdf) | [Markdown Draft](paper/manuscript.md) | [LaTeX Source](paper/manuscript.tex)
 
 *(To serve the interactive website on GitHub Pages, enable **Settings → Pages → Source: Deploy from a branch → Branch: `main`, Folder: `/docs`**.)*
 
