@@ -619,6 +619,12 @@
           <button class="pill" data-left="Common-SNP PCA" data-right="HSK-0.10cM (p>=0.5%)">SNP PCA vs HSK</button>
           <button class="pill" data-left="HSK-0.10cM (p>=0.5%)" data-right="hapla-PCA (k=20)">HSK vs hapla-PCA</button>
         </div>
+        <div class="pill-group" id="geoDetailPills" style="display:none;">
+          <span class="pill-label">Points:</span>
+          <button class="pill active" data-detail="individuals">All 685 Individuals</button>
+          <button class="pill" data-detail="both">Both (Dots + Medians)</button>
+          <button class="pill" data-detail="medians">38 Medians Only</button>
+        </div>
       </div>
 
       <div id="geoHover" style="font-size:0.84rem;color:var(--primary-dark);font-weight:600;margin-bottom:0.55rem;min-height:1.3em;">
@@ -1439,6 +1445,7 @@ bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.b
   let geoRightMethod = 'hapla-HSM (Sharing)';
   let geoView = 'rgb';
   let geoLayout = 'compare';
+  let geoDetail = 'individuals';
   const GEO_METHOD_NOTES = {
     'Common-SNP PCA': '<strong>Common-SNP PCA:</strong> Smooth West&ndash;East Eurasian cline (lowest person-out 15-PC error <strong>395 km</strong>, site geo&ndash;RGB &rho; = 0.81, MR FPR 5%), but blurs neighbouring regional populations (Eurasia Macro-F1 70.2%; 1KG Europe 2-axis 81.1%, GBR/CEU 2D balanced acc 56.2%).',
     'HSK-0.10cM (p>=0.5%)': '<strong>HSK-0.10cM (p&ge;0.5%):</strong> Smooth Eurasian RGB cline (linear SD 0.21, highest site geo&ndash;RGB <strong>&rho; = 0.82</strong>, MR FPR <strong>2%</strong>) while snapping fine-scale populations apart (highest Eurasia Macro-F1 <strong>83.8%</strong>, +13.6pp over SNP PCA; 1KG Europe 2-axis 87.0% / 10-axis 89.5%) — trading +48 km person-out distance on Eurasia (443 km vs 395 km).',
@@ -1531,30 +1538,64 @@ bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.b
         const errKm = geoView === 'ridge' ? mObj.ridge_km : mObj.proc_km;
         badgeTxt = `Median error: ${Math.round(errKm).toLocaleString()} km (${geoView === 'ridge' ? '15 PCs' : 'PC1–2'})`;
 
-        // Population median predictions connected to recorded sites (clean Figure 5 style!)
-        const seenPops = [...new Set(eu.pops)];
-        seenPops.forEach(pop => {
-          const idxs = eu.pops.map((p, k) => p === pop ? k : -1).filter(k => k >= 0);
-          const trueLon = eu.lon[idxs[0]], trueLat = eu.lat[idxs[0]];
-          const pLons = idxs.map(k => coords[k][0]).sort((a, b) => a - b);
-          const pLats = idxs.map(k => coords[k][1]).sort((a, b) => a - b);
-          const medLon = pLons[Math.floor(pLons.length / 2)];
-          const medLat = pLats[Math.floor(pLats.length / 2)];
-          const xTrue = sx(trueLon), yTrue = sy(trueLat);
-          const xPred = sx(medLon), yPred = sy(medLat);
-          const col = regCols[eu.regions[idxs[0]]] || '#475569';
+        // Layer 1: Individual 685 participants (when "individuals" or "both")
+        if (geoDetail === 'individuals' || geoDetail === 'both') {
+          const indAlpha = geoDetail === 'individuals' ? '0.82' : '0.42';
+          const indRad = geoDetail === 'individuals' ? '3.5' : '2.7';
+          if (geoDetail === 'individuals') {
+            coords.forEach((pt, i) => {
+              const x1 = sx(pt[0]), y1 = sy(pt[1]), x2 = sx(eu.lon[i]), y2 = sy(eu.lat[i]);
+              if (x1 > -40 && x1 < W + 40 && y1 > -40 && y1 < H + 40) {
+                out += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#64748b" stroke-width="0.6" stroke-opacity="0.28"/>`;
+              }
+            });
+          }
+          coords.forEach((pt, i) => {
+            const cx = sx(pt[0]), cy = sy(pt[1]);
+            if (cx < 5 || cx > W - 5 || cy < 5 || cy > H - 5) return;
+            const col = regCols[eu.regions[i]] || '#475569';
+            out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${indRad}" fill="${col}" fill-opacity="${indAlpha}" stroke="#fff" stroke-width="0.45" data-tip="${methodKey} | ${eu.pops[i]} (${eu.regions[i]}) | Recorded (${eu.lon[i].toFixed(1)}°E, ${eu.lat[i].toFixed(1)}°N) → Genetic (${pt[0].toFixed(1)}°E, ${pt[1].toFixed(1)}°N)"/>`;
+          });
+          if (geoDetail === 'individuals') {
+            landmarks.forEach(pop => {
+              const sub = coords.filter((_, i) => eu.pops[i] === pop);
+              if (!sub.length) return;
+              const mx = sub.reduce((a, b) => a + b[0], 0) / sub.length;
+              const my = sub.reduce((a, b) => a + b[1], 0) / sub.length;
+              const cx = sx(mx), cy = sy(my);
+              if (cx < 15 || cx > W - 50 || cy < 15 || cy > H - 15) return;
+              out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.2" fill="#0f172a"/>`;
+              out += `<text x="${(cx + 7).toFixed(1)}" y="${(cy - 5).toFixed(1)}" font-size="10.2" font-weight="800" fill="#0f172a" stroke="#fff" stroke-width="2.5" paint-order="stroke">${pop}</text>`;
+            });
+          }
+        }
 
-          if (xPred > -60 && xPred < W + 60 && yPred > -60 && yPred < H + 60) {
-            out += `<line x1="${xTrue.toFixed(1)}" y1="${yTrue.toFixed(1)}" x2="${xPred.toFixed(1)}" y2="${yPred.toFixed(1)}" stroke="#334155" stroke-width="1.25" stroke-opacity="0.72"/>`;
-          }
-          out += `<circle cx="${xTrue.toFixed(1)}" cy="${yTrue.toFixed(1)}" r="4.2" fill="#ffffff" stroke="#334155" stroke-width="1.3" data-tip="${methodKey} | ${pop} (${eu.regions[idxs[0]]}, n=${idxs.length}) | Recorded (${trueLon.toFixed(1)}°E, ${trueLat.toFixed(1)}°N) → Median Pred (${medLon.toFixed(1)}°E, ${medLat.toFixed(1)}°N)"/>`;
-          if (xPred > 4 && xPred < W - 4 && yPred > 4 && yPred < H - 4) {
-            out += `<circle cx="${xPred.toFixed(1)}" cy="${yPred.toFixed(1)}" r="5.2" fill="${col}" stroke="#ffffff" stroke-width="0.9" data-tip="${methodKey} | ${pop} (${eu.regions[idxs[0]]}, n=${idxs.length}) | Recorded (${trueLon.toFixed(1)}°E, ${trueLat.toFixed(1)}°N) → Median Pred (${medLon.toFixed(1)}°E, ${medLat.toFixed(1)}°N)"/>`;
-          }
-          if (landmarks.has(pop)) {
-            out += `<text x="${(xTrue + 7).toFixed(1)}" y="${(yTrue - 6).toFixed(1)}" font-size="10.2" font-weight="800" fill="#0f172a" stroke="#fff" stroke-width="2.5" paint-order="stroke">${pop}</text>`;
-          }
-        });
+        // Layer 2: 38 Population median arrows (when "medians" or "both")
+        if (geoDetail === 'medians' || geoDetail === 'both') {
+          const seenPops = [...new Set(eu.pops)];
+          seenPops.forEach(pop => {
+            const idxs = eu.pops.map((p, k) => p === pop ? k : -1).filter(k => k >= 0);
+            const trueLon = eu.lon[idxs[0]], trueLat = eu.lat[idxs[0]];
+            const pLons = idxs.map(k => coords[k][0]).sort((a, b) => a - b);
+            const pLats = idxs.map(k => coords[k][1]).sort((a, b) => a - b);
+            const medLon = pLons[Math.floor(pLons.length / 2)];
+            const medLat = pLats[Math.floor(pLats.length / 2)];
+            const xTrue = sx(trueLon), yTrue = sy(trueLat);
+            const xPred = sx(medLon), yPred = sy(medLat);
+            const col = regCols[eu.regions[idxs[0]]] || '#475569';
+
+            if (xPred > -60 && xPred < W + 60 && yPred > -60 && yPred < H + 60) {
+              out += `<line x1="${xTrue.toFixed(1)}" y1="${yTrue.toFixed(1)}" x2="${xPred.toFixed(1)}" y2="${yPred.toFixed(1)}" stroke="#334155" stroke-width="1.3" stroke-opacity="0.78"/>`;
+            }
+            out += `<circle cx="${xTrue.toFixed(1)}" cy="${yTrue.toFixed(1)}" r="4.2" fill="#ffffff" stroke="#334155" stroke-width="1.3" data-tip="${methodKey} | ${pop} (${eu.regions[idxs[0]]}, n=${idxs.length}) | Recorded (${trueLon.toFixed(1)}°E, ${trueLat.toFixed(1)}°N) → Median Pred (${medLon.toFixed(1)}°E, ${medLat.toFixed(1)}°N)"/>`;
+            if (xPred > 4 && xPred < W - 4 && yPred > 4 && yPred < H - 4) {
+              out += `<circle cx="${xPred.toFixed(1)}" cy="${yPred.toFixed(1)}" r="5.2" fill="${col}" stroke="#ffffff" stroke-width="0.95" data-tip="${methodKey} | ${pop} (${eu.regions[idxs[0]]}, n=${idxs.length}) | Recorded (${trueLon.toFixed(1)}°E, ${trueLat.toFixed(1)}°N) → Median Pred (${medLon.toFixed(1)}°E, ${medLat.toFixed(1)}°N)"/>`;
+            }
+            if (landmarks.has(pop)) {
+              out += `<text x="${(xTrue + 7).toFixed(1)}" y="${(yTrue - 6).toFixed(1)}" font-size="10.2" font-weight="800" fill="#0f172a" stroke="#fff" stroke-width="2.5" paint-order="stroke">${pop}</text>`;
+            }
+          });
+        }
       }
       svgEl.innerHTML = out;
     }
@@ -1577,6 +1618,10 @@ bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.b
     const rightCol = document.getElementById('geoRightCol');
     const rightWrap = document.getElementById('geoRightWrap');
     const leftLbl = document.getElementById('geoLeftLbl');
+    const detailPills = document.getElementById('geoDetailPills');
+    if (detailPills) {
+      detailPills.style.display = (geoView === 'ridge' || geoView === 'proc') ? 'flex' : 'none';
+    }
     if (geoLayout === 'single') {
       grid.style.gridTemplateColumns = '1fr';
       rightCol.style.display = 'none';
@@ -1636,6 +1681,14 @@ bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.b
       document.getElementById('geoLeftSelect').value = geoLeftMethod;
       document.getElementById('geoRightSelect').value = geoRightMethod;
       document.querySelectorAll('#geoLayoutPills .pill').forEach(x => x.classList.toggle('active', x.dataset.layout === 'compare'));
+      renderGeoMaps();
+    });
+  });
+  document.querySelectorAll('#geoDetailPills .pill').forEach(p => {
+    p.addEventListener('click', () => {
+      document.querySelectorAll('#geoDetailPills .pill').forEach(x => x.classList.remove('active'));
+      p.classList.add('active');
+      geoDetail = p.dataset.detail;
       renderGeoMaps();
     });
   });
