@@ -192,81 +192,121 @@ def render_figures(json_path: Path, exp6_csv_path: Path, out_dir: Path) -> None:
     df_1k = df_exp6[df_exp6["panel"] == "1KG_EUR"].set_index("method")
 
     # =========================================================================
-    # FIGURE 5 (MAIN TEXT): Clean 2x2 HGDP Eurasia Maps + Integrated Table E
+    # FIGURE 5 (MAIN TEXT, OPTION B):
+    #   Row 1 (A-D): 4-Method HGDP Eurasia 15-PC Predicted Locations
+    #   Row 2 (E-H): 4-Method Lawson-Style Eurasia RGB PC1-3 Gradient Maps
+    #   Row 3 (I):   Integrated Five-Fold Task Trade-Off Bar-Table
     # =========================================================================
     reg_colors = {"EUR": "#1d4ed8", "MID": "#c2410c", "CSA": "#0f766e", "EAS": "#9d174d"}
     map_specs = [
-        ("Common-SNP PCA", "A", "Common-SNP PCA"),
-        ("HSK-0.10cM (p>=0.5%)", "B", "HSK, 0.10 cM"),
-        ("hapla-PCA (k=20)", "C", "hapla-PCA, 20 SNPs"),
-        ("hapla-HSM (Sharing)", "D", "hapla-HSM"),
+        ("Common-SNP PCA", "Common-SNP PCA"),
+        ("HSK-0.10cM (p>=0.5%)", "HSK, 0.10 cM"),
+        ("hapla-PCA (k=20)", "hapla-PCA, 20 SNPs"),
+        ("hapla-HSM (Sharing)", "hapla-HSM"),
     ]
     landmarks = {
-        "Orcadian": (-7.0, 2.2),
-        "Xibo": (-10.5, 2.6),
-        "Yakut": (-16.0, 1.2),
-        "Cambodian": (-23.0, -1.0),
+        "Orcadian": (-7.5, 2.3),
+        "Xibo": (-11.5, 2.7),
+        "Yakut": (-17.5, 1.3),
+        "Cambodian": (-26.0, -1.2),
     }
 
-    fig = plt.figure(figsize=(12.2, 12.6), dpi=180, facecolor="white")
-    gs = fig.add_gridspec(3, 2, height_ratios=[1.05, 1.05, 0.92], hspace=0.28, wspace=0.12, top=0.87, bottom=0.09, left=0.05, right=0.97)
+    fig = plt.figure(figsize=(16.4, 11.4), dpi=180, facecolor="white")
+    gs = fig.add_gridspec(
+        3, 4,
+        height_ratios=[1.02, 1.02, 0.92],
+        hspace=0.34, wspace=0.11,
+        top=0.875, bottom=0.068, left=0.04, right=0.985,
+    )
 
     # Top title & subtitle
-    fig.text(0.05, 0.962, "Population classification and geographic prediction", fontsize=15.5, fontweight="bold", color="#0f172a")
-    fig.text(0.97, 0.962, "HGDP EURASIA", fontsize=9.8, fontweight="bold", color="#0f766e", ha="right")
-    fig.text(0.05, 0.935, "685 participants across 38 populations and 36 recorded sites. All methods use 15 components from 22 autosomes (square-root eigenvalue weights).", fontsize=9.2, color="#475569")
+    fig.text(0.04, 0.962, "Population classification, geographic prediction, and PC1–PC3 ancestry gradients", fontsize=15.5, fontweight="bold", color="#0f172a")
+    fig.text(0.985, 0.962, "HGDP EURASIA", fontsize=10.0, fontweight="bold", color="#0f766e", ha="right")
+    fig.text(0.04, 0.935, "685 participants across 38 populations and 36 recorded sites. All methods use 15 components from all 22 autosomes (uniform square-root eigenvalue weights).", fontsize=9.4, color="#475569")
 
-    # Compact legend strip above panels
-    leg_ax = fig.add_axes([0.05, 0.892, 0.92, 0.032])
+    # Compact legend strip above Row 1
+    leg_ax = fig.add_axes([0.04, 0.896, 0.945, 0.028])
     leg_ax.axis("off")
-    leg_ax.scatter([0.012], [0.5], s=42, facecolors="white", edgecolors="#0f172a", linewidths=1.1)
-    leg_ax.text(0.025, 0.5, "Recorded site", va="center", fontsize=8.6, color="#334155")
-    leg_ax.plot([0.135, 0.172], [0.5, 0.5], color="#0f172a", lw=1.1)
-    leg_ax.scatter([0.135], [0.5], s=32, facecolors="white", edgecolors="#0f172a", linewidths=1.0, zorder=3)
-    leg_ax.scatter([0.172], [0.5], s=36, facecolors="#0f172a", zorder=3)
-    leg_ax.text(0.184, 0.5, "Median prediction by population", va="center", fontsize=8.6, color="#334155")
-    x_pos = 0.44
+    leg_ax.scatter([0.010], [0.5], s=38, facecolors="white", edgecolors="#0f172a", linewidths=1.1)
+    leg_ax.text(0.020, 0.5, "Recorded site", va="center", fontsize=8.8, color="#334155")
+    leg_ax.plot([0.115, 0.145], [0.5, 0.5], color="#0f172a", lw=1.1)
+    leg_ax.scatter([0.115], [0.5], s=28, facecolors="white", edgecolors="#0f172a", linewidths=1.0, zorder=3)
+    leg_ax.scatter([0.145], [0.5], s=32, facecolors="#0f172a", zorder=3)
+    leg_ax.text(0.155, 0.5, "Median prediction by population (Row 1)", va="center", fontsize=8.8, color="#334155")
+    x_pos = 0.435
     for rlab, rcol in [("Europe", "#1d4ed8"), ("Middle East", "#c2410c"), ("Central / South Asia", "#0f766e"), ("East Asia", "#9d174d")]:
-        leg_ax.scatter([x_pos], [0.5], s=42, color=rcol)
-        leg_ax.text(x_pos + 0.012, 0.5, rlab, va="center", fontsize=8.6, color="#334155")
-        x_pos += 0.105 if rlab != "Central / South Asia" else 0.175
+        leg_ax.scatter([x_pos], [0.5], s=38, color=rcol)
+        leg_ax.text(x_pos + 0.010, 0.5, rlab, va="center", fontsize=8.8, color="#334155")
+        x_pos += 0.088 if rlab != "Central / South Asia" else 0.150
+    leg_ax.text(0.995, 0.5, "Row 2 colors: linear PC1→R, PC2→G, PC3→B", va="center", ha="right", fontsize=8.6, color="#475569", style="italic")
     leg_ax.set_xlim(0, 1)
     leg_ax.set_ylim(0, 1)
 
-    for idx_m, (m_key, letter, m_disp) in enumerate(map_specs):
-        ax = fig.add_subplot(gs[idx_m // 2, idx_m % 2])
+    # Row 1 (A-D): 15-PC Person-Held-Out Geographic Predictions
+    for ci, (m_key, m_disp) in enumerate(map_specs):
+        ax = fig.add_subplot(gs[0, ci])
         draw_clean_map_bg(ax, polys, xlim, ylim)
+        if ci > 0:
+            ax.set_yticklabels([])
         rg = np.asarray(eu["methods"][m_key]["ridge"], dtype=np.float64)
         med_km = float(df_eu.loc[m_key, "median_km"])
 
-        # Population-level recorded site -> median predicted location segments
         for pop in np.unique(pops_eu):
             mask_p = pops_eu == pop
             true_lon, true_lat = float(lons_eu[mask_p][0]), float(lats_eu[mask_p][0])
             pred_lon, pred_lat = float(np.median(rg[mask_p, 0])), float(np.median(rg[mask_p, 1]))
             col = reg_colors[regs_eu[mask_p][0]]
 
-            ax.plot([true_lon, pred_lon], [true_lat, pred_lat], color="#334155", lw=0.85, alpha=0.68, zorder=2)
-            ax.scatter([true_lon], [true_lat], s=28, facecolors="white", edgecolors="#334155", linewidths=0.85, zorder=3)
-            ax.scatter([pred_lon], [pred_lat], s=36, facecolors=col, edgecolors="white", linewidths=0.55, zorder=4)
+            ax.plot([true_lon, pred_lon], [true_lat, pred_lat], color="#334155", lw=0.82, alpha=0.68, zorder=2)
+            ax.scatter([true_lon], [true_lat], s=22, facecolors="white", edgecolors="#334155", linewidths=0.8, zorder=3)
+            ax.scatter([pred_lon], [pred_lat], s=28, facecolors=col, edgecolors="white", linewidths=0.45, zorder=4)
 
             if pop in landmarks:
                 dx, dy = landmarks[pop]
                 ax.text(
-                    true_lon + dx, true_lat + dy, pop, fontsize=8.2, color="#1e293b", fontweight="medium",
-                    bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.72),
+                    true_lon + dx, true_lat + dy, pop, fontsize=7.4, color="#1e293b", fontweight="medium",
+                    bbox=dict(boxstyle="round,pad=0.10", fc="white", ec="none", alpha=0.72),
                     zorder=5,
                 )
 
-        # Panel header strip (left title, right km value)
-        ax.text(0.0, 1.035, f"{letter}  {m_disp}", transform=ax.transAxes, fontsize=10.5, fontweight="bold", color="#0f172a", ha="left")
-        ax.text(1.0, 1.035, f"{med_km:.0f} km", transform=ax.transAxes, fontsize=10.0, fontweight="bold", color="#475569", ha="right")
+        letter = chr(65 + ci)
+        ax.text(0.0, 1.045, f"{letter}  {m_disp}", transform=ax.transAxes, fontsize=10.2, fontweight="bold", color="#0f172a", ha="left")
+        ax.text(1.0, 1.045, f"{med_km:.0f} km", transform=ax.transAxes, fontsize=9.6, fontweight="bold", color="#0f766e" if ci == 0 else "#475569", ha="right")
 
-    # PANEL E: Integrated Five-Fold Results Table by Prediction Task (directly from exp6 CSV!)
+    # Row 2 (E-H): Lawson-Style RGB PC1-PC3 Geographic Ancestry Gradients
+    rng_j = np.random.default_rng(42)
+    jit_lon = lons_eu + rng_j.normal(0.0, 0.9, size=len(lons_eu))
+    jit_lat = lats_eu + rng_j.normal(0.0, 0.75, size=len(lons_eu))
+    for ci, (m_key, m_disp) in enumerate(map_specs):
+        ax = fig.add_subplot(gs[1, ci])
+        draw_clean_map_bg(ax, polys, xlim, ylim)
+        if ci > 0:
+            ax.set_yticklabels([])
+        m_obj = eu["methods"][m_key]
+        rgb = np.asarray(m_obj["rgb"], dtype=np.float64) / 255.0
+        ax.scatter(jit_lon, jit_lat, s=14, c=rgb, alpha=0.82, edgecolors="#1e293b", linewidths=0.16, zorder=3)
+        for pop in np.unique(pops_eu):
+            idx = pops_eu == pop
+            mrgb = rgb[idx].mean(axis=0)[None, :]
+            ax.scatter([lons_eu[idx][0]], [lats_eu[idx][0]], s=66, c=mrgb, edgecolors="#0f172a", linewidths=0.85, zorder=4)
+
+        letter = chr(69 + ci)
+        ax.text(0.0, 1.045, f"{letter}  {m_disp} (RGB PC1–3)", transform=ax.transAxes, fontsize=9.8, fontweight="bold", color="#0f172a", ha="left")
+        ax.text(1.0, 1.045, f"ρ = {m_obj['rgb_geo_rho']:.2f}", transform=ax.transAxes, fontsize=9.4, fontweight="bold", color="#0f766e" if ci == 1 else "#475569", ha="right")
+
+        note_rgb = f"Linear SD: {m_obj['rgb_sd_linear']:.2f} | 5–95% clip: {m_obj['rgb_sd_clip']:.2f}"
+        if m_key == "hapla-HSM (Sharing)":
+            note_rgb += f"\nKalash {m_obj['kalash_pc2_share']*100:.0f}% PC2 SS; Druze {m_obj['druze_pc3_share']*100:.0f}% PC3 SS"
+        ax.text(
+            0.025, 0.04, note_rgb, transform=ax.transAxes, fontsize=7.0, color="#1e293b",
+            bbox=dict(boxstyle="round,pad=0.20", fc="white", ec="#cbd5e1", alpha=0.92), zorder=6,
+        )
+
+    # PANEL I: Integrated Five-Fold Results Table by Prediction Task (directly from exp6 CSV!)
     ax_tbl = fig.add_subplot(gs[2, :])
     ax_tbl.axis("off")
-    ax_tbl.text(0.0, 1.02, "E  Five-fold results by prediction task", fontsize=10.8, fontweight="bold", color="#0f172a", ha="left")
-    ax_tbl.text(1.0, 1.02, "Median error in km (square-root eigenvalue weights)", fontsize=8.8, color="#475569", ha="right")
+    ax_tbl.text(0.0, 1.02, "I  Five-fold results by prediction task", fontsize=10.8, fontweight="bold", color="#0f172a", ha="left")
+    ax_tbl.text(1.0, 1.02, "Median error in km (square-root eigenvalue weights)", fontsize=9.0, color="#475569", ha="right")
 
     tbl_methods = [
         ("Common-SNP PCA", "Common-SNP PCA"),
@@ -288,68 +328,64 @@ def render_figures(json_path: Path, exp6_csv_path: Path, out_dir: Path) -> None:
     best_ind = min(r["ind_km"] for r in rows_e)
     best_site = min(r["site_km"] for r in rows_e)
 
-    # Header bar
     ax_tbl.add_patch(Rectangle((0.0, 0.80), 1.0, 0.15, facecolor="#0f293a", edgecolor="none"))
-    ax_tbl.text(0.015, 0.875, "Method", color="white", fontsize=9.2, fontweight="bold", va="center")
-    ax_tbl.text(0.47, 0.875, "Population macro-F1", color="white", fontsize=9.2, fontweight="bold", va="center", ha="right")
-    ax_tbl.text(0.73, 0.875, "Individuals held out", color="white", fontsize=9.2, fontweight="bold", va="center", ha="right")
-    ax_tbl.text(0.985, 0.875, "Whole sites held out", color="white", fontsize=9.2, fontweight="bold", va="center", ha="right")
+    ax_tbl.text(0.015, 0.875, "Method", color="white", fontsize=9.4, fontweight="bold", va="center")
+    ax_tbl.text(0.47, 0.875, "Population macro-F1", color="white", fontsize=9.4, fontweight="bold", va="center", ha="right")
+    ax_tbl.text(0.73, 0.875, "Individuals held out", color="white", fontsize=9.4, fontweight="bold", va="center", ha="right")
+    ax_tbl.text(0.985, 0.875, "Whole sites held out", color="white", fontsize=9.4, fontweight="bold", va="center", ha="right")
 
     max_ind_bar = max(r["ind_km"] for r in rows_e) * 1.15
     max_site_bar = max(r["site_km"] for r in rows_e) * 1.15
-    row_h = 0.145
+    row_h = 0.148
     for i, r in enumerate(rows_e):
         y0 = 0.80 - (i + 1) * row_h
         bg = "#f1f5f9" if i % 2 == 1 else "#ffffff"
         ax_tbl.add_patch(Rectangle((0.0, y0), 1.0, row_h, facecolor=bg, edgecolor="#e2e8f0", linewidth=0.5))
         ym = y0 + row_h * 0.5
-        ax_tbl.text(0.015, ym, r["disp"], fontsize=9.2, fontweight="bold", color="#0f172a", va="center")
+        ax_tbl.text(0.015, ym, r["disp"], fontsize=9.4, fontweight="bold", color="#0f172a", va="center")
 
-        # Bar + value: Macro-F1
         is_bf1 = abs(r["f1"] - best_f1) < 1e-6
-        bar_w = 0.115 * (r["f1"] / 100.0)
-        ax_tbl.add_patch(Rectangle((0.285, ym - 0.022), bar_w, 0.044, facecolor="#0f766e" if is_bf1 else "#94a3b8"))
-        ax_tbl.text(0.47, ym, f"{r['f1']:.1f}%", fontsize=9.2, fontweight="bold" if is_bf1 else "normal",
+        bar_w = 0.125 * (r["f1"] / 100.0)
+        ax_tbl.add_patch(Rectangle((0.285, ym - 0.023), bar_w, 0.046, facecolor="#0f766e" if is_bf1 else "#94a3b8"))
+        ax_tbl.text(0.47, ym, f"{r['f1']:.1f}%", fontsize=9.4, fontweight="bold" if is_bf1 else "normal",
                     color="#0f766e" if is_bf1 else "#1e293b", va="center", ha="right")
 
-        # Bar + value: Individuals held out
         is_bi = abs(r["ind_km"] - best_ind) < 1e-6
-        bar_w2 = 0.135 * (r["ind_km"] / max_ind_bar)
-        ax_tbl.add_patch(Rectangle((0.525, ym - 0.022), bar_w2, 0.044, facecolor="#0f766e" if is_bi else "#94a3b8"))
-        ax_tbl.text(0.73, ym, f"{r['ind_km']:,.0f}", fontsize=9.2, fontweight="bold" if is_bi else "normal",
+        bar_w2 = 0.140 * (r["ind_km"] / max_ind_bar)
+        ax_tbl.add_patch(Rectangle((0.525, ym - 0.023), bar_w2, 0.046, facecolor="#0f766e" if is_bi else "#94a3b8"))
+        ax_tbl.text(0.73, ym, f"{r['ind_km']:,.0f}", fontsize=9.4, fontweight="bold" if is_bi else "normal",
                     color="#0f766e" if is_bi else "#1e293b", va="center", ha="right")
 
-        # Bar + value: Whole sites held out
         is_bs = abs(r["site_km"] - best_site) < 1e-6
         bar_w3 = 0.145 * (r["site_km"] / max_site_bar)
-        ax_tbl.add_patch(Rectangle((0.775, ym - 0.022), bar_w3, 0.044, facecolor="#0f766e" if is_bs else "#94a3b8"))
-        ax_tbl.text(0.985, ym, f"{r['site_km']:,.0f}", fontsize=9.2, fontweight="bold" if is_bs else "normal",
+        ax_tbl.add_patch(Rectangle((0.775, ym - 0.023), bar_w3, 0.046, facecolor="#0f766e" if is_bs else "#94a3b8"))
+        ax_tbl.text(0.985, ym, f"{r['site_km']:,.0f}", fontsize=9.4, fontweight="bold" if is_bs else "normal",
                     color="#0f766e" if is_bs else "#1e293b", va="center", ha="right")
 
     ax_tbl.set_xlim(0, 1)
     ax_tbl.set_ylim(0, 1.06)
 
     fig.text(
-        0.05, 0.022,
-        "Maps show predictions for individuals held out of spherical ridge regression; lines join recorded sites to population median predictions.\n"
-        "Whole-site folds group strictly by unique recorded (latitude, longitude) coordinate pairs. Best value in each column is highlighted.",
-        fontsize=8.2, color="#475569", linespacing=1.4,
+        0.04, 0.015,
+        "Row 1: 5-fold person-held-out spherical ridge predictions (all 685 test participants have their site represented in training); lines join recorded sites to population median predictions.\n"
+        "Row 2: illustrative linear PC1–PC3 RGB color mapping (reporting site geo–RGB Spearman ρ and linear vs. 5–95% clipped spread). Panel I: whole-site folds group strictly by unique (lat, lon) pairs.",
+        fontsize=8.3, color="#475569", linespacing=1.4,
     )
 
     fig5_path = out_dir / "fig_geo_pc_maps.png"
     plt.savefig(fig5_path, bbox_inches="tight", facecolor="white")
     plt.close(fig)
-    print(f"Saved redesigned Main-Text Figure 5 to {fig5_path}", flush=True)
+    print(f"Saved Option-B Main-Text Figure 5 to {fig5_path}", flush=True)
 
     # =========================================================================
-    # SUPPLEMENTARY FIGURE S1: 1000G Europe (4 Methods) + Lawson RGB PC1-3 (4 Methods)
+    # SUPPLEMENTARY FIGURE S1: 1000G Europe Two-Axis vs. Ten-Axis Embeddings (4 Methods)
     # =========================================================================
     e1k = payload["eur1k"]
     pops_1kg = np.asarray(e1k["pops"], dtype=str)
     pop_colors_1k = {"FIN": "#7c3aed", "GBR": "#1d4ed8", "CEU": "#0891b2", "IBS": "#ea580c", "TSI": "#15803d"}
 
-    fig_s, axes_s = plt.subplots(2, 4, figsize=(19.0, 9.4), dpi=160, facecolor="white")
-    plt.subplots_adjust(hspace=0.38, wspace=0.22)
+    fig_s, axes_s = plt.subplots(1, 4, figsize=(18.4, 4.9), dpi=180, facecolor="white")
+    plt.subplots_adjust(wspace=0.22, top=0.80, bottom=0.13, left=0.05, right=0.985)
 
     s_specs = [
         ("Common-SNP PCA", "Common-SNP PCA"),
@@ -358,9 +394,8 @@ def render_figures(json_path: Path, exp6_csv_path: Path, out_dir: Path) -> None:
         ("hapla-HSM (Sharing)", "hapla-HSM"),
     ]
 
-    # Row 1: 1000G Europe PC1 vs PC2 across all 4 methods (explicitly separating 2-axis vs 10-axis accuracy!)
     for ci, (mk, mdisp) in enumerate(s_specs):
-        ax = axes_s[0, ci]
+        ax = axes_s[ci]
         Z = np.asarray(e1k["methods"][mk], dtype=np.float64)
         d2 = e1k["diag_2d"][mk]
         acc10 = float(df_1k.loc[mk, "pop_acc"]) * 100.0
@@ -368,73 +403,49 @@ def render_figures(json_path: Path, exp6_csv_path: Path, out_dir: Path) -> None:
         xrng = float(np.ptp(Z[:, 0])) + 1e-9
         for pop, col in pop_colors_1k.items():
             idx = pops_1kg == pop
-            ax.scatter(Z[idx, 0], Z[idx, 1], s=18, c=col, alpha=0.72, edgecolors="white", linewidths=0.25, label=pop if ci == 0 else None)
+            ax.scatter(Z[idx, 0], Z[idx, 1], s=19, c=col, alpha=0.74, edgecolors="white", linewidths=0.25, label=pop if ci == 0 else None)
             cx, cy = float(np.median(Z[idx, 0])), float(np.median(Z[idx, 1]))
             dx, dy = 0.0, 0.0
             if mk != "hapla-HSM (Sharing)":
                 if pop == "GBR":
-                    dy = 0.045 * yrng
+                    dy = 0.048 * yrng
                 elif pop == "CEU":
-                    dy = -0.045 * yrng
+                    dy = -0.048 * yrng
             else:
                 if pop == "GBR":
                     dy = 0.14 * yrng
-                    dx = 0.05 * xrng
+                    dx = 0.06 * xrng
                 elif pop == "CEU":
                     dy = 0.05 * yrng
-                    dx = 0.12 * xrng
+                    dx = 0.13 * xrng
                 elif pop == "IBS":
                     dy = -0.01 * yrng
                     dx = -0.01 * xrng
                 elif pop == "TSI":
                     dy = -0.06 * yrng
                     dx = -0.05 * xrng
-            ax.text(cx + dx, cy + dy, pop, fontsize=7.8, fontweight="bold", color="#0f172a", ha="center", va="center",
-                    bbox=dict(boxstyle="round,pad=0.14", fc="white", ec=col, lw=1.0, alpha=0.92), zorder=5)
+            ax.text(cx + dx, cy + dy, pop, fontsize=8.0, fontweight="bold", color="#0f172a", ha="center", va="center",
+                    bbox=dict(boxstyle="round,pad=0.15", fc="white", ec=col, lw=1.0, alpha=0.92), zorder=5)
         ax.grid(True, alpha=0.25)
-        ax.set_xlabel("PC1 (display sign)", fontsize=8.5)
+        ax.set_xlabel("PC1 (display sign)", fontsize=8.8)
         if ci == 0:
-            ax.set_ylabel("PC2 (display sign)", fontsize=8.5)
-            ax.legend(loc="lower left", fontsize=7.5, ncol=3, framealpha=0.92)
+            ax.set_ylabel("PC2 (display sign)", fontsize=8.8)
+            ax.legend(loc="lower left", fontsize=7.6, ncol=3, framealpha=0.92)
         ax.set_title(
-            f"{chr(65 + ci)}. 1000G Europe: {mdisp}\n2-axis acc: {d2['acc_2d']*100:.1f}% | 10-axis acc: {acc10:.1f}%",
-            fontsize=9.0, fontweight="bold",
+            f"{chr(65 + ci)}. {mdisp}\n2-axis acc: {d2['acc_2d']*100:.1f}% | 10-axis acc: {acc10:.1f}%",
+            fontsize=9.4, fontweight="bold",
         )
         sub_txt = f"2D bal acc: IBS/TSI {d2['ibs_tsi_2d']*100:.1f}%, GBR/CEU {d2['gbr_ceu_2d']*100:.1f}%"
         if mk == "hapla-HSM (Sharing)":
             sub_txt = "2 high-leverage GBR samples = 73.4% of PC2 SS"
-        ax.text(0.03, 0.96, sub_txt, transform=ax.transAxes, va="top", fontsize=7.2, color="#334155",
-                bbox=dict(boxstyle="round,pad=0.20", fc="white", ec="#cbd5e1", alpha=0.90))
-
-    # Row 2: Lawson-style RGB PC1-PC3 illustration on Eurasia across all 4 methods (explicit scaling + Spearman rho!)
-    rng_j = np.random.default_rng(42)
-    jit_lon = lons_eu + rng_j.normal(0.0, 0.9, size=len(lons_eu))
-    jit_lat = lats_eu + rng_j.normal(0.0, 0.75, size=len(lons_eu))
-    for ci, (mk, mdisp) in enumerate(s_specs):
-        ax = axes_s[1, ci]
-        draw_clean_map_bg(ax, polys, xlim, ylim)
-        m_obj = eu["methods"][mk]
-        rgb = np.asarray(m_obj["rgb"], dtype=np.float64) / 255.0
-        ax.scatter(jit_lon, jit_lat, s=16, c=rgb, alpha=0.82, edgecolors="#1e293b", linewidths=0.18, zorder=3)
-        for pop in np.unique(pops_eu):
-            idx = pops_eu == pop
-            mrgb = rgb[idx].mean(axis=0)[None, :]
-            ax.scatter([lons_eu[idx][0]], [lats_eu[idx][0]], s=80, c=mrgb, edgecolors="#0f172a", linewidths=0.9, zorder=4)
-        ax.set_title(
-            f"{chr(69 + ci)}. {mdisp} (RGB: PC1→R, PC2→G, PC3→B)\nSite geo–RGB Spearman ρ = {m_obj['rgb_geo_rho']:.2f}",
-            fontsize=8.6, fontweight="bold",
-        )
-        note_rgb = f"Linear spread: {m_obj['rgb_sd_linear']:.2f} | 5–95% clipped: {m_obj['rgb_sd_clip']:.2f}"
-        if mk == "hapla-HSM (Sharing)":
-            note_rgb += f"\nKalash {m_obj['kalash_pc2_share']*100:.0f}% PC2 SS; Druze {m_obj['druze_pc3_share']*100:.0f}% PC3 SS"
-        ax.text(0.02, 0.04, note_rgb, transform=ax.transAxes, fontsize=7.0, color="#1e293b",
-                bbox=dict(boxstyle="round,pad=0.22", fc="white", ec="#cbd5e1", alpha=0.92), zorder=6)
+        ax.text(0.03, 0.96, sub_txt, transform=ax.transAxes, va="top", fontsize=7.4, color="#334155",
+                bbox=dict(boxstyle="round,pad=0.22", fc="white", ec="#cbd5e1", alpha=0.92))
 
     fig_s.suptitle(
-        "Supplementary Figure S1: 1000G Europe Two-Axis Embeddings & Illustrative Eurasia PC1–PC3 RGB Maps (All 22 Autosomes)",
-        fontsize=12.5, fontweight="bold", y=0.985,
+        "Supplementary Figure S1: 1000 Genomes Europe (N=514, 5 Populations) Two-Axis vs. Ten-Axis Embeddings (All 22 Autosomes)",
+        fontsize=12.2, fontweight="bold", y=0.96,
     )
-    fig_s1_path = out_dir / "fig_s1_europe_and_rgb.png"
+    fig_s1_path = out_dir / "fig_s1_europe_pcs.png"
     plt.savefig(fig_s1_path, bbox_inches="tight", facecolor="white")
     plt.close(fig_s)
     print(f"Saved Supplementary Figure S1 to {fig_s1_path}", flush=True)

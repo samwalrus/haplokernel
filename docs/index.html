@@ -523,6 +523,7 @@
       <span class="brand-badge">HSK</span>
     </a>
     <nav class="nav-links">
+      <a href="#geomaps">Geographic Maps</a>
       <a href="#idea">The Idea</a>
       <a href="#timescale">Timescale Demo</a>
       <a href="#explorer">Results Explorer</a>
@@ -544,7 +545,8 @@
       <strong>haplokernel</strong> treats diploid phased genomes as structured local haplotype windows (fixed <code class="inline">k</code> or genetic-map <code class="inline">ΔcM</code>), turning window span into a tunable coalescent-timescale filter that scales linearly to biobanks.
     </p>
     <div class="hero-actions">
-      <a class="btn btn-primary" href="#explorer">Launch Interactive Results Explorer</a>
+      <a class="btn btn-primary" href="#geomaps">Explore Geographic Maps</a>
+      <a class="btn btn-outline" href="#explorer">Results Explorer</a>
       <a class="btn btn-outline" href="#usage">Quickstart &amp; Usage</a>
       <a class="btn btn-outline" href="manuscript.pdf" target="_blank" rel="noopener">Download Manuscript (PDF)</a>
     </div>
@@ -569,9 +571,82 @@
     </div>
   </section>
 
-  <!-- SECTION 1: THE IDEA & ARCHITECTURE DIAGRAM -->
+  <!-- SECTION 1: ALWAYS-VISIBLE INTERACTIVE GEOGRAPHIC PC MAPS -->
+  <section id="geomaps">
+    <h2>1. Interactive Geographic Ancestry Maps (All 22 Autosomes)</h2>
+    <p class="section-lead">
+      Compare how <strong>Common-SNP PCA</strong>, <strong>HSK (0.10 cM)</strong>, <strong>hapla-PCA</strong>, and <strong>hapla-HSM</strong> map genetic structure onto real geography across 685 HGDP Eurasia and 514 1000 Genomes Europe participants—visible straight away, side by side.
+    </p>
+
+    <div class="card">
+      <div class="controls-row">
+        <div class="pill-group" id="geoViewPills">
+          <span class="pill-label">Map View:</span>
+          <button class="pill active" data-view="rgb">Lawson RGB PC1–3</button>
+          <button class="pill" data-view="ridge">15-PC Predicted Locations</button>
+          <button class="pill" data-view="proc">PC1–2 Procrustes</button>
+          <button class="pill" data-view="eur1k">1000G Europe PC1–2</button>
+        </div>
+        <div class="pill-group" id="geoLayoutPills">
+          <span class="pill-label">Layout:</span>
+          <button class="pill active" data-layout="compare">Side-by-Side (2 Maps)</button>
+          <button class="pill" data-layout="single">Single Large Map</button>
+        </div>
+      </div>
+
+      <div class="controls-row" style="margin-top:-0.55rem;padding:0.65rem 1rem;">
+        <div class="pill-group">
+          <label for="geoLeftSelect" class="pill-label" id="geoLeftLbl">Left Map:</label>
+          <select id="geoLeftSelect" class="metric-select">
+            <option value="Common-SNP PCA">Common-SNP PCA</option>
+            <option value="HSK-0.10cM (p>=0.5%)" selected>HSK-0.10cM (p&ge;0.5%)</option>
+            <option value="hapla-PCA (k=20)">hapla-PCA (k=20)</option>
+            <option value="hapla-HSM (Sharing)">hapla-HSM (Sharing)</option>
+          </select>
+        </div>
+        <div class="pill-group" id="geoRightWrap">
+          <label for="geoRightSelect" class="pill-label">Right Map:</label>
+          <select id="geoRightSelect" class="metric-select">
+            <option value="Common-SNP PCA">Common-SNP PCA</option>
+            <option value="HSK-0.10cM (p>=0.5%)">HSK-0.10cM (p&ge;0.5%)</option>
+            <option value="hapla-PCA (k=20)">hapla-PCA (k=20)</option>
+            <option value="hapla-HSM (Sharing)" selected>hapla-HSM (Sharing)</option>
+          </select>
+        </div>
+        <div class="pill-group" id="geoPresets">
+          <span class="pill-label">Quick Compare:</span>
+          <button class="pill" data-left="HSK-0.10cM (p>=0.5%)" data-right="hapla-HSM (Sharing)">HSK vs hapla-HSM</button>
+          <button class="pill" data-left="Common-SNP PCA" data-right="HSK-0.10cM (p>=0.5%)">SNP PCA vs HSK</button>
+          <button class="pill" data-left="HSK-0.10cM (p>=0.5%)" data-right="hapla-PCA (k=20)">HSK vs hapla-PCA</button>
+        </div>
+      </div>
+
+      <div id="geoHover" style="font-size:0.84rem;color:var(--primary-dark);font-weight:600;margin-bottom:0.55rem;min-height:1.3em;">
+        Hover any point on either map to inspect population, region, and coordinates.
+      </div>
+
+      <div id="geoMapsGrid" class="grid-2" style="gap:1rem;">
+        <div>
+          <div id="geoLeftHeader" style="display:flex;justify-content:space-between;align-items:center;font-size:0.88rem;font-weight:700;color:var(--ink);margin-bottom:0.35rem;"></div>
+          <div style="background:#e8f1f8;border:1px solid var(--border);border-radius:10px;overflow:hidden;">
+            <svg id="geoMapSvgLeft" viewBox="0 0 920 430" width="100%" style="display:block;"></svg>
+          </div>
+          <div id="geoInsightLeft" class="insight-box" style="margin-top:0.65rem;font-size:0.85rem;"></div>
+        </div>
+        <div id="geoRightCol">
+          <div id="geoRightHeader" style="display:flex;justify-content:space-between;align-items:center;font-size:0.88rem;font-weight:700;color:var(--ink);margin-bottom:0.35rem;"></div>
+          <div style="background:#e8f1f8;border:1px solid var(--border);border-radius:10px;overflow:hidden;">
+            <svg id="geoMapSvgRight" viewBox="0 0 920 430" width="100%" style="display:block;"></svg>
+          </div>
+          <div id="geoInsightRight" class="insight-box" style="margin-top:0.65rem;font-size:0.85rem;"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: THE IDEA & ARCHITECTURE DIAGRAM -->
   <section id="idea">
-    <h2>1. The Idea: Why Structured Haplotypes Beat Flat SNPs</h2>
+    <h2>2. The Idea: Why Structured Haplotypes Beat Flat SNPs</h2>
     <p class="section-lead">
       Common single-marker allele frequencies change slowly over thousands of generations, so flat SNP dosage PCA captures ancient continental splits while missing recent regional migration (20–200 generations). Local phased haplotype combinations, however, are broken down by recombination on a much faster clock—making them natural detectors of recent fine-scale ancestry using <em>common array SNPs alone</em>.
     </p>
@@ -705,9 +780,9 @@
     </div>
   </section>
 
-  <!-- SECTION 2: INTERACTIVE TIMESCALE DEMO -->
+  <!-- SECTION 3: INTERACTIVE TIMESCALE DEMO -->
   <section id="timescale">
-    <h2>2. Interactive Intuition: Window Size <code class="inline">k</code> as a Coalescent-Timescale Filter</h2>
+    <h2>3. Interactive Intuition: Window Size <code class="inline">k</code> as a Coalescent-Timescale Filter</h2>
     <p class="section-lead">
       Drag the slider below to sweep window size <code class="inline">k</code> from <code class="inline">1</code> (standard Common-SNP PCA) to <code class="inline">80</code> common SNPs. Watch how the coalescent tree shifts sensitivity from deep ancient branches to recent regional splits—driven directly by our <strong>Experiment 1</strong> <code class="inline">msprime</code>/<code class="inline">tskit</code> RV alignment data.
     </p>
@@ -795,9 +870,9 @@
     </div>
   </section>
 
-  <!-- SECTION 3: INTERACTIVE RESULTS EXPLORER -->
+  <!-- SECTION 4: INTERACTIVE RESULTS EXPLORER -->
   <section id="explorer">
-    <h2>3. Interactive Results Explorer</h2>
+    <h2>4. Interactive Results Explorer</h2>
     <p class="section-lead">
       Explore every verified result from our simulations and whole-genome 22-autosome <strong>1000 Genomes + HGDP</strong> benchmarks. All charts and tables are rendered directly from the repository's CSV outputs.
     </p>
@@ -805,7 +880,6 @@
     <div class="card">
       <div class="tabs" role="tablist">
         <button class="tab-btn active" data-tab="tab-wg">Whole-Genome 1000G + HGDP (22 Chr)</button>
-        <button class="tab-btn" data-tab="tab-geo">Geographic PC Maps (Eurasia &amp; Europe)</button>
         <button class="tab-btn" data-tab="tab-sim">4-Regime Simulations &amp; Non-Linear</button>
         <button class="tab-btn" data-tab="tab-theory">Timescale RV, cM Map &amp; Switch Error</button>
         <button class="tab-btn" data-tab="tab-scale">Biobank Scalability (N &rarr; 50k+)</button>
@@ -854,33 +928,6 @@
         <div id="wgInsight" class="insight-box"></div>
         <div class="table-wrap" id="wgTable"></div>
         <div class="table-wrap" id="wgOosTable" style="margin-top:1.15rem;"></div>
-      </div>
-
-      <!-- TAB 1B: INTERACTIVE GEOGRAPHIC PC MAPS -->
-      <div class="tab-pane" id="tab-geo">
-        <div class="controls-row">
-          <div class="pill-group" id="geoMethodPills">
-            <span class="pill-label">Method:</span>
-            <button class="pill" data-method="Common-SNP PCA">Common-SNP PCA</button>
-            <button class="pill active" data-method="HSK-0.10cM (p>=0.5%)">HSK-0.10cM (p&ge;0.5%)</button>
-            <button class="pill" data-method="hapla-PCA (k=20)">hapla-PCA (k=20)</button>
-            <button class="pill" data-method="hapla-HSM (Sharing)">hapla-HSM (Sharing)</button>
-          </div>
-          <div class="pill-group" id="geoViewPills">
-            <span class="pill-label">Map View:</span>
-            <button class="pill active" data-view="rgb">Lawson RGB PC1–3 on Map</button>
-            <button class="pill" data-view="ridge">15-PC Predicted Locations</button>
-            <button class="pill" data-view="proc">PC1–2 Procrustes</button>
-            <button class="pill" data-view="eur1k">1000G Europe PC1–2</button>
-          </div>
-        </div>
-        <div id="geoHover" style="font-size:0.84rem;color:var(--primary-dark);font-weight:600;margin-bottom:0.45rem;min-height:1.3em;">
-          Hover any point on the map to inspect population, region, and geographic coordinates.
-        </div>
-        <div style="background:#e8f1f8;border:1px solid var(--border);border-radius:10px;overflow:hidden;">
-          <svg id="geoMapSvg" viewBox="0 0 920 430" width="100%" style="display:block;max-height:480px;"></svg>
-        </div>
-        <div id="geoInsight" class="insight-box"></div>
       </div>
 
       <!-- TAB 2: 4-REGIME SIMULATIONS -->
@@ -991,9 +1038,9 @@
     </div>
   </section>
 
-  <!-- SECTION 4: PUBLICATION FIGURES GALLERY -->
+  <!-- SECTION 5: PUBLICATION FIGURES GALLERY -->
   <section id="figures">
-    <h2>4. Publication Figures</h2>
+    <h2>5. Publication Figures</h2>
     <p class="section-lead">Click any figure to inspect full resolution. All figures are embedded in the <a href="manuscript.pdf" target="_blank" rel="noopener">compiled PDF manuscript</a>.</p>
     <div class="fig-grid">
       <div class="fig-card" data-src="assets/exp1_timescale_bandwidth.png" data-cap="Figure 1: Non-overlapping HSK-k vs time-truncated true ARG eGRM (with explicit negative-R2 annotation at T<=25,50), Oppong equal-window vs allele-count standardization ablation, and WMK/WGH sweeps.">
@@ -1012,24 +1059,24 @@
         <img src="assets/exp6_wholegenome_1kg_hgdp.png" alt="Figure 4: Whole-genome 1000G and HGDP benchmark" loading="lazy"/>
         <div class="fig-card-body"><h4>Figure 4 &mdash; Unified Whole-Genome 1000G + HGDP</h4><p>Fixed p&ge;0.5% settings across all 22 autosomes (N=3,264), min_hap_count sweep &amp; 100-rep calibrated MR.</p></div>
       </div>
-      <div class="fig-card" data-src="assets/fig_geo_pc_maps.png" data-cap="Figure 5: HGDP Eurasia (N=685, 38 pops, 36 unique sites; 15 components under uniform sqrt(lambda) scoring): population median predicted locations vs recorded sites across Common-SNP PCA, HSK 0.10 cM, hapla-PCA 20 SNPs, and hapla-HSM, plus Panel E comparing Macro-F1, individuals held out, and unique-coordinate whole sites held out.">
-        <img src="assets/fig_geo_pc_maps.png" alt="Figure 5: HGDP Eurasia population classification and geographic prediction" loading="lazy"/>
-        <div class="fig-card-body"><h4>Figure 5 &mdash; Eurasia Geography &amp; Task Trade-Off</h4><p>4-method HGDP Eurasia maps + Panel E: HSK lifts Macro-F1 +13.6pp while SNP PCA leads person-out km &amp; adaptive hapla-PCA leads site-out km.</p></div>
+      <div class="fig-card" data-src="assets/fig_geo_pc_maps.png" data-cap="Figure 5: HGDP Eurasia (N=685, 38 pops, 36 unique sites; 15 components under uniform sqrt(lambda) scoring): (A–D) 4-method 15-PC predicted locations vs recorded sites, (E–H) 4-method Lawson-style PC1–PC3 RGB ancestry gradients (with geo–RGB Spearman rho & Kalash/Druze variance shares), and (I) five-fold task trade-off bar-table.">
+        <img src="assets/fig_geo_pc_maps.png" alt="Figure 5: HGDP Eurasia population classification, geographic prediction, and RGB PC1-3 gradients" loading="lazy"/>
+        <div class="fig-card-body"><h4>Figure 5 &mdash; Eurasia Geography, RGB Clines &amp; Trade-Offs</h4><p>4-method Eurasia predicted maps + Lawson RGB PC1–3 gradients + Panel I trade-off table.</p></div>
       </div>
       <div class="fig-card" data-src="assets/exp4_scalability.png" data-cap="Figure 6: Matrix-free sparse HSK-SVD paired fidelity (Lanczos 1.000000, rSVD-6 0.9891, rSVD-3 0.866), near-linear O(N^1.04) scaling (18.8s / 26.4s at N=50k), and CSR storage (368.6 MiB) vs whole-process peak RSS (4.77 GiB) vs 18.63 GiB dense Gram.">
         <img src="assets/exp4_scalability.png" alt="Figure 6: Biobank scalability" loading="lazy"/>
         <div class="fig-card-body"><h4>Figure 6 &mdash; Biobank Scaling &amp; Whole-Process RSS</h4><p>Paired rSVD(3)/rSVD(6) at N=50k: 18.8s / 26.4s, 369 MiB CSR, 4.77 GiB peak RSS vs 18.63 GiB dense Gram.</p></div>
       </div>
-      <div class="fig-card" data-src="assets/fig_s1_europe_and_rgb.png" data-cap="Supplementary Figure S1: (Top) 1000G Europe PC1–2 embeddings comparing 2-axis vs 10-axis accuracy and pairwise IBS/TSI & GBR/CEU separation (2 high-leverage GBR samples = 73.4% of PC2 SS on hapla-HSM). (Bottom) Illustrative Eurasia Lawson-style RGB PC1–3 maps with linear vs 5–95% clipped spread and site geo-RGB Spearman rho.">
-        <img src="assets/fig_s1_europe_and_rgb.png" alt="Supplementary Figure S1: 1000G Europe 2-axis embeddings and Eurasia RGB PC1-3 maps" loading="lazy"/>
-        <div class="fig-card-body"><h4>Supplementary Figure S1 &mdash; 1000G Europe &amp; RGB Maps</h4><p>1000G Europe 2-axis vs 10-axis embeddings + illustrative Eurasia RGB PC1–3 clines &amp; hapla-HSM isolate leverage.</p></div>
+      <div class="fig-card" data-src="assets/fig_s1_europe_pcs.png" data-cap="Supplementary Figure S1: 1000 Genomes Europe (N=514, 5 populations) PC1–2 embeddings comparing 2-axis vs 10-axis accuracy and pairwise IBS/TSI & GBR/CEU 2D balanced accuracy (2 high-leverage GBR samples = 73.4% of PC2 SS on hapla-HSM).">
+        <img src="assets/fig_s1_europe_pcs.png" alt="Supplementary Figure S1: 1000G Europe 2-axis vs 10-axis embeddings" loading="lazy"/>
+        <div class="fig-card-body"><h4>Supplementary Figure S1 &mdash; 1000G Europe PC1–2</h4><p>1000G Europe 2-axis vs 10-axis accuracy, pairwise IBS/TSI &amp; GBR/CEU separation &amp; hapla-HSM outliers.</p></div>
       </div>
     </div>
   </section>
 
-  <!-- SECTION 5: HOW TO USE -->
+  <!-- SECTION 6: HOW TO USE -->
   <section id="usage">
-    <h2>5. How to Use <code class="inline">haplokernel</code></h2>
+    <h2>6. How to Use <code class="inline">haplokernel</code></h2>
     <p class="section-lead">Drop matrix-free <code class="inline">HSK</code> into any phased genetic epidemiology pipeline in under 15 lines of Python.</p>
 
     <div class="card">
@@ -1116,9 +1163,9 @@ bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.b
     </div>
   </section>
 
-  <!-- SECTION 6: IMPORTANT CAVEATS -->
+  <!-- SECTION 7: IMPORTANT CAVEATS -->
   <section id="caveats">
-    <h2>6. Important Caveats &amp; Practical Guidelines</h2>
+    <h2>7. Important Caveats &amp; Practical Guidelines</h2>
     <p class="section-lead">Key methodological constraints and failure modes uncovered during our simulations and 22-autosome real-data validation.</p>
 
     <div class="grid-3">
@@ -1387,26 +1434,35 @@ bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.b
   wgMetricSel.addEventListener('change', renderWG);
   renderWG();
 
-  /* ---------- 3B. TAB 1B: INTERACTIVE GEOGRAPHIC PC MAPS ---------- */
-  let geoMethod = 'HSK-0.10cM (p>=0.5%)';
+  /* ---------- 3B. TOP-LEVEL INTERACTIVE GEOGRAPHIC PC MAPS ---------- */
+  let geoLeftMethod = 'HSK-0.10cM (p>=0.5%)';
+  let geoRightMethod = 'hapla-HSM (Sharing)';
   let geoView = 'rgb';
+  let geoLayout = 'compare';
   const GEO_METHOD_NOTES = {
-    'Common-SNP PCA': '<strong>Common-SNP PCA:</strong> Preserves the smooth West&ndash;East Eurasian cline (lowest person-out 15-PC error <strong>395 km</strong>, site geo&ndash;RGB &rho; = 0.81, MR FPR 5%), but blurs neighbouring regional populations (Eurasia Macro-F1 70.2%; 1KG Europe 2-axis acc 81.1%, GBR/CEU 2D balanced acc 56.2%).',
-    'HSK-0.10cM (p>=0.5%)': '<strong>HSK-0.10cM (p&ge;0.5%):</strong> Preserves the smooth Eurasian RGB cline (linear spread 0.21, site geo&ndash;RGB <strong>&rho; = 0.82</strong>, MR FPR <strong>2%</strong>) while snapping fine-scale regional populations apart (highest Eurasia Macro-F1 <strong>83.8%</strong>, +13.6pp over SNP PCA; 1KG Europe 2-axis 87.0% / 10-axis 89.5%, IBS/TSI 98.5%, GBR/CEU 72.4%) — trading +48 km person-out distance on Eurasia (443 km vs 395 km).',
+    'Common-SNP PCA': '<strong>Common-SNP PCA:</strong> Smooth West&ndash;East Eurasian cline (lowest person-out 15-PC error <strong>395 km</strong>, site geo&ndash;RGB &rho; = 0.81, MR FPR 5%), but blurs neighbouring regional populations (Eurasia Macro-F1 70.2%; 1KG Europe 2-axis 81.1%, GBR/CEU 2D balanced acc 56.2%).',
+    'HSK-0.10cM (p>=0.5%)': '<strong>HSK-0.10cM (p&ge;0.5%):</strong> Smooth Eurasian RGB cline (linear SD 0.21, highest site geo&ndash;RGB <strong>&rho; = 0.82</strong>, MR FPR <strong>2%</strong>) while snapping fine-scale populations apart (highest Eurasia Macro-F1 <strong>83.8%</strong>, +13.6pp over SNP PCA; 1KG Europe 2-axis 87.0% / 10-axis 89.5%) — trading +48 km person-out distance on Eurasia (443 km vs 395 km).',
     'hapla-PCA (k=20)': '<strong>hapla-PCA (k=20):</strong> Standardized cluster-allele PCs similarly balance classification and geography (446 km person-out, 883 km 5-fold / 700 km LOGO site-out, MR FPR 6%, Eurasia Macro-F1 82.7%, site geo&ndash;RGB &rho; = 0.73; 1KG Europe 2-axis 87.7% / 10-axis 81.3%).',
-    'hapla-HSM (Sharing)': '<strong>hapla-HSM (Sharing):</strong> Notice the distortion: in Eurasia RGB view, linear spread collapses to 0.11 (site geo&ndash;RGB &rho; = 0.66) because <strong>Kalash</strong> consumes <strong>52%</strong> of PC2 SS and <strong>Druze</strong> consumes <strong>72%</strong> of PC3 SS (person-out 608 km, site-out 1,813 km, <strong>18% MR FPR</strong>). In 1KG Europe, two high-leverage GBR samples account for <strong>73.4%</strong> of PC2 SS (2-axis acc 79.2%, 10-axis 91.4%, error 2,092 km).'
+    'hapla-HSM (Sharing)': '<strong>hapla-HSM (Sharing):</strong> Eurasia RGB linear spread collapses to 0.11 (site geo&ndash;RGB &rho; = 0.66) because <strong>Kalash</strong> consumes <strong>52%</strong> of PC2 SS and <strong>Druze</strong> consumes <strong>72%</strong> of PC3 SS (person-out 608 km, site-out 1,813 km, <strong>18% MR FPR</strong>). In 1KG Europe, two high-leverage GBR samples account for <strong>73.4%</strong> of PC2 SS (2-axis 79.2%, 10-axis 91.4%, error 2,092 km).'
   };
 
-  function renderGeoMap() {
+  function renderOneGeoSvg(svgEl, headerEl, insightEl, methodKey) {
     const G = D.geo_maps;
-    if (!G) return;
-    const svg = document.getElementById('geoMapSvg');
+    if (!G || !svgEl) return;
     const W = 920, H = 430;
-    const regCols = { EUR: '#2563eb', MID: '#d97706', CSA: '#059669', EAS: '#dc2626' };
-    const pop1kCols = { FIN: '#7c3aed', GBR: '#2563eb', CEU: '#06b6d4', IBS: '#ea580c', TSI: '#16a34a' };
+    const regCols = { EUR: '#1d4ed8', MID: '#c2410c', CSA: '#0f766e', EAS: '#9d174d' };
+    const pop1kCols = { FIN: '#7c3aed', GBR: '#1d4ed8', CEU: '#0891b2', IBS: '#ea580c', TSI: '#15803d' };
+
+    const eu = G.eurasia;
+    const mObj = eu.methods[methodKey];
+    let badgeTxt = '';
 
     if (geoView === 'eur1k') {
-      const pts = G.eur1k.methods[geoMethod];
+      const pts = G.eur1k.methods[methodKey];
+      const d2 = G.eur1k.diag_2d ? G.eur1k.diag_2d[methodKey] : null;
+      const row1k = D.exp6.find(r => r.panel === '1KG_EUR' && r.method === methodKey);
+      const acc10 = row1k ? (row1k.pop_acc * 100).toFixed(1) + '%' : '';
+      badgeTxt = d2 ? `2D acc: ${(d2.acc_2d * 100).toFixed(1)}% | 10D: ${acc10}` : acc10;
       const pops = G.eur1k.pops;
       const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
       const minX = Math.min(...xs), maxX = Math.max(...xs);
@@ -1423,7 +1479,7 @@ bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.b
 
       pts.forEach((p, i) => {
         const pop = pops[i];
-        out += `<circle cx="${sx(p[0]).toFixed(1)}" cy="${sy(p[1]).toFixed(1)}" r="4.2" fill="${pop1kCols[pop]}" fill-opacity="0.76" stroke="#fff" stroke-width="0.6" data-tip="1KG EUR | ${pop} | PC1=${p[0].toFixed(3)}, PC2=${p[1].toFixed(3)}"/>`;
+        out += `<circle cx="${sx(p[0]).toFixed(1)}" cy="${sy(p[1]).toFixed(1)}" r="4.2" fill="${pop1kCols[pop]}" fill-opacity="0.76" stroke="#fff" stroke-width="0.6" data-tip="${methodKey} | 1KG EUR ${pop} | PC1=${p[0].toFixed(3)}, PC2=${p[1].toFixed(3)}"/>`;
       });
       Object.keys(pop1kCols).forEach(pop => {
         const sub = pts.filter((_, i) => pops[i] === pop);
@@ -1433,32 +1489,28 @@ bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.b
         out += `<rect x="${(cx-19).toFixed(1)}" y="${(cy-10).toFixed(1)}" width="38" height="20" rx="5" fill="#fff" fill-opacity="0.92" stroke="${pop1kCols[pop]}" stroke-width="1.6"/>`;
         out += `<text x="${cx.toFixed(1)}" y="${(cy+4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">${pop}</text>`;
       });
-      svg.innerHTML = out;
+      svgEl.innerHTML = out;
     } else {
-      // Eurasia geographic map projection (lon [-12, 148] -> [20, 900], lat [10, 68] -> [410, 20])
       const lonMin = -12, lonMax = 148, latMin = 10, latMax = 68;
       const sx = lon => 20 + ((lon - lonMin) / (lonMax - lonMin)) * (W - 40);
       const sy = lat => (H - 20) - ((lat - latMin) / (latMax - latMin)) * (H - 40);
 
-      let out = `<rect x="0" y="0" width="${W}" height="${H}" fill="#e8f1f8"/>`;
-      // Land polygons
+      let out = `<rect x="0" y="0" width="${W}" height="${H}" fill="#e6eff5"/>`;
       G.coastlines.forEach(ring => {
         const d = ring.map((pt, idx) => `${idx === 0 ? 'M' : 'L'}${sx(pt[0]).toFixed(1)},${sy(pt[1]).toFixed(1)}`).join(' ') + 'Z';
-        out += `<path d="${d}" fill="#f4f1ea" stroke="#94a3b8" stroke-width="0.9"/>`;
+        out += `<path d="${d}" fill="#f7f5f0" stroke="#94a3b8" stroke-width="0.9"/>`;
       });
 
-      const eu = G.eurasia;
-      const mObj = eu.methods[geoMethod];
-      const landmarks = new Set(['French', 'Sardinian', 'Russian', 'Druze', 'Kalash', 'Pathan', 'Uygur', 'Yakut', 'Han', 'Japanese', 'Dai']);
+      const landmarks = new Set(['Orcadian', 'French', 'Sardinian', 'Russian', 'Druze', 'Kalash', 'Xibo', 'Yakut', 'Han', 'Japanese', 'Cambodian']);
 
       if (geoView === 'rgb') {
-        // Individual RGB dots with deterministic tiny jitter + site mean rings
+        badgeTxt = `Site geo–RGB ρ = ${mObj.rgb_geo_rho ? mObj.rgb_geo_rho.toFixed(2) : '—'} | Linear SD ${mObj.rgb_sd_linear ? mObj.rgb_sd_linear.toFixed(2) : '—'}`;
         eu.lon.forEach((lo, i) => {
           const la = eu.lat[i];
-          const jx = Math.sin(i * 12.9898) * 1.1;
-          const jy = Math.cos(i * 78.233) * 0.85;
+          const jx = Math.sin(i * 12.9898) * 1.05;
+          const jy = Math.cos(i * 78.233) * 0.80;
           const [r, g, b] = mObj.rgb[i];
-          out += `<circle cx="${sx(lo + jx).toFixed(1)}" cy="${sy(la + jy).toFixed(1)}" r="3.4" fill="rgb(${r},${g},${b})" fill-opacity="0.88" stroke="#1e293b" stroke-width="0.35" data-tip="${eu.pops[i]} (${eu.regions[i]}) | Site (${lo.toFixed(1)}°E, ${la.toFixed(1)}°N) | PC1–3 RGB(${r},${g},${b})"/>`;
+          out += `<circle cx="${sx(lo + jx).toFixed(1)}" cy="${sy(la + jy).toFixed(1)}" r="3.4" fill="rgb(${r},${g},${b})" fill-opacity="0.88" stroke="#1e293b" stroke-width="0.35" data-tip="${methodKey} | ${eu.pops[i]} (${eu.regions[i]}) | Site (${lo.toFixed(1)}°E, ${la.toFixed(1)}°N) | PC1–3 RGB(${r},${g},${b})"/>`;
         });
         const seenPop = new Set();
         eu.pops.forEach((pop, i) => {
@@ -1469,70 +1521,125 @@ bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.b
           const mg = Math.round(idxs.reduce((a, k) => a + mObj.rgb[k][1], 0) / idxs.length);
           const mb = Math.round(idxs.reduce((a, k) => a + mObj.rgb[k][2], 0) / idxs.length);
           const cx = sx(eu.lon[i]), cy = sy(eu.lat[i]);
-          out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="6.8" fill="rgb(${mr},${mg},${mb})" stroke="#0f172a" stroke-width="1.3" data-tip="${pop} (${eu.regions[i]}, n=${idxs.length}) | Mean PC1–3 RGB(${mr},${mg},${mb})"/>`;
+          out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="6.8" fill="rgb(${mr},${mg},${mb})" stroke="#0f172a" stroke-width="1.3" data-tip="${methodKey} | ${pop} (${eu.regions[i]}, n=${idxs.length}) | Mean PC1–3 RGB(${mr},${mg},${mb})"/>`;
           if (landmarks.has(pop)) {
-            out += `<text x="${(cx + 8).toFixed(1)}" y="${(cy - 6).toFixed(1)}" font-size="10" font-weight="800" fill="#0f172a" stroke="#fff" stroke-width="2.5" paint-order="stroke">${pop}</text>`;
+            out += `<text x="${(cx + 8).toFixed(1)}" y="${(cy - 6).toFixed(1)}" font-size="10.5" font-weight="800" fill="#0f172a" stroke="#fff" stroke-width="2.6" paint-order="stroke">${pop}</text>`;
           }
         });
       } else {
         const coords = geoView === 'ridge' ? mObj.ridge : mObj.proc;
-        // Displacement lines
-        coords.forEach((pt, i) => {
-          const x1 = sx(pt[0]), y1 = sy(pt[1]), x2 = sx(eu.lon[i]), y2 = sy(eu.lat[i]);
-          if (x1 > -40 && x1 < W + 40 && y1 > -40 && y1 < H + 40) {
-            out += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#64748b" stroke-width="0.6" stroke-opacity="0.28"/>`;
+        const errKm = geoView === 'ridge' ? mObj.ridge_km : mObj.proc_km;
+        badgeTxt = `Median error: ${Math.round(errKm).toLocaleString()} km (${geoView === 'ridge' ? '15 PCs' : 'PC1–2'})`;
+
+        // Population median predictions connected to recorded sites (clean Figure 5 style!)
+        const seenPops = [...new Set(eu.pops)];
+        seenPops.forEach(pop => {
+          const idxs = eu.pops.map((p, k) => p === pop ? k : -1).filter(k => k >= 0);
+          const trueLon = eu.lon[idxs[0]], trueLat = eu.lat[idxs[0]];
+          const pLons = idxs.map(k => coords[k][0]).sort((a, b) => a - b);
+          const pLats = idxs.map(k => coords[k][1]).sort((a, b) => a - b);
+          const medLon = pLons[Math.floor(pLons.length / 2)];
+          const medLat = pLats[Math.floor(pLats.length / 2)];
+          const xTrue = sx(trueLon), yTrue = sy(trueLat);
+          const xPred = sx(medLon), yPred = sy(medLat);
+          const col = regCols[eu.regions[idxs[0]]] || '#475569';
+
+          if (xPred > -60 && xPred < W + 60 && yPred > -60 && yPred < H + 60) {
+            out += `<line x1="${xTrue.toFixed(1)}" y1="${yTrue.toFixed(1)}" x2="${xPred.toFixed(1)}" y2="${yPred.toFixed(1)}" stroke="#334155" stroke-width="1.25" stroke-opacity="0.72"/>`;
+          }
+          out += `<circle cx="${xTrue.toFixed(1)}" cy="${yTrue.toFixed(1)}" r="4.2" fill="#ffffff" stroke="#334155" stroke-width="1.3" data-tip="${methodKey} | ${pop} (${eu.regions[idxs[0]]}, n=${idxs.length}) | Recorded (${trueLon.toFixed(1)}°E, ${trueLat.toFixed(1)}°N) → Median Pred (${medLon.toFixed(1)}°E, ${medLat.toFixed(1)}°N)"/>`;
+          if (xPred > 4 && xPred < W - 4 && yPred > 4 && yPred < H - 4) {
+            out += `<circle cx="${xPred.toFixed(1)}" cy="${yPred.toFixed(1)}" r="5.2" fill="${col}" stroke="#ffffff" stroke-width="0.9" data-tip="${methodKey} | ${pop} (${eu.regions[idxs[0]]}, n=${idxs.length}) | Recorded (${trueLon.toFixed(1)}°E, ${trueLat.toFixed(1)}°N) → Median Pred (${medLon.toFixed(1)}°E, ${medLat.toFixed(1)}°N)"/>`;
+          }
+          if (landmarks.has(pop)) {
+            out += `<text x="${(xTrue + 7).toFixed(1)}" y="${(yTrue - 6).toFixed(1)}" font-size="10.2" font-weight="800" fill="#0f172a" stroke="#fff" stroke-width="2.5" paint-order="stroke">${pop}</text>`;
           }
         });
-        // Points
-        coords.forEach((pt, i) => {
-          const cx = sx(pt[0]), cy = sy(pt[1]);
-          if (cx < 5 || cx > W - 5 || cy < 5 || cy > H - 5) return;
-          const col = regCols[eu.regions[i]] || '#475569';
-          out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3.6" fill="${col}" fill-opacity="0.82" stroke="#fff" stroke-width="0.5" data-tip="${eu.pops[i]} (${eu.regions[i]}) | True (${eu.lon[i].toFixed(1)}°E, ${eu.lat[i].toFixed(1)}°N) → Genetic (${pt[0].toFixed(1)}°E, ${pt[1].toFixed(1)}°N)"/>`;
-        });
-        // Landmark centroids
-        landmarks.forEach(pop => {
-          const sub = coords.filter((_, i) => eu.pops[i] === pop);
-          if (!sub.length) return;
-          const mx = sub.reduce((a, b) => a + b[0], 0) / sub.length;
-          const my = sub.reduce((a, b) => a + b[1], 0) / sub.length;
-          const cx = sx(mx), cy = sy(my);
-          if (cx < 15 || cx > W - 50 || cy < 15 || cy > H - 15) return;
-          out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.5" fill="#0f172a"/>`;
-          out += `<text x="${(cx + 7).toFixed(1)}" y="${(cy - 5).toFixed(1)}" font-size="10" font-weight="800" fill="#0f172a" stroke="#fff" stroke-width="2.5" paint-order="stroke">${pop}</text>`;
-        });
-        const errKm = geoView === 'ridge' ? mObj.ridge_km : mObj.proc_km;
-        out += `<rect x="14" y="${H-34}" width="265" height="24" rx="6" fill="#fff" fill-opacity="0.92" stroke="#cbd5e1"/>`;
-        out += `<text x="24" y="${H-18}" font-size="11.5" font-weight="800" fill="${geoMethod.includes('HSM') ? '#991b1b' : '#0f172a'}">Median Error: ${Math.round(errKm).toLocaleString()} km (${geoView === 'ridge' ? '15 PCs' : 'PC1–2'})</text>`;
       }
-      svg.innerHTML = out;
+      svgEl.innerHTML = out;
     }
 
-    svg.querySelectorAll('circle[data-tip]').forEach(el => {
+    if (headerEl) {
+      headerEl.innerHTML = `<span>${methodKey}</span><span style="font-family:var(--mono);font-size:0.8rem;color:${methodKey.includes('HSM') ? '#b91c1c' : 'var(--primary)'};">${badgeTxt}</span>`;
+    }
+    if (insightEl) {
+      insightEl.innerHTML = GEO_METHOD_NOTES[methodKey];
+    }
+    svgEl.querySelectorAll('circle[data-tip]').forEach(el => {
       el.addEventListener('mouseenter', () => {
         document.getElementById('geoHover').textContent = el.getAttribute('data-tip');
       });
     });
-    document.getElementById('geoInsight').innerHTML = GEO_METHOD_NOTES[geoMethod];
   }
 
-  document.querySelectorAll('#geoMethodPills .pill').forEach(p => {
-    p.addEventListener('click', () => {
-      document.querySelectorAll('#geoMethodPills .pill').forEach(x => x.classList.remove('active'));
-      p.classList.add('active');
-      geoMethod = p.dataset.method;
-      renderGeoMap();
-    });
+  function renderGeoMaps() {
+    const grid = document.getElementById('geoMapsGrid');
+    const rightCol = document.getElementById('geoRightCol');
+    const rightWrap = document.getElementById('geoRightWrap');
+    const leftLbl = document.getElementById('geoLeftLbl');
+    if (geoLayout === 'single') {
+      grid.style.gridTemplateColumns = '1fr';
+      rightCol.style.display = 'none';
+      rightWrap.style.display = 'none';
+      leftLbl.textContent = 'Method:';
+    } else {
+      grid.style.gridTemplateColumns = '';
+      rightCol.style.display = 'block';
+      rightWrap.style.display = 'flex';
+      leftLbl.textContent = 'Left Map:';
+    }
+    renderOneGeoSvg(
+      document.getElementById('geoMapSvgLeft'),
+      document.getElementById('geoLeftHeader'),
+      document.getElementById('geoInsightLeft'),
+      geoLeftMethod
+    );
+    if (geoLayout === 'compare') {
+      renderOneGeoSvg(
+        document.getElementById('geoMapSvgRight'),
+        document.getElementById('geoRightHeader'),
+        document.getElementById('geoInsightRight'),
+        geoRightMethod
+      );
+    }
+  }
+
+  document.getElementById('geoLeftSelect').addEventListener('change', e => {
+    geoLeftMethod = e.target.value;
+    renderGeoMaps();
+  });
+  document.getElementById('geoRightSelect').addEventListener('change', e => {
+    geoRightMethod = e.target.value;
+    renderGeoMaps();
   });
   document.querySelectorAll('#geoViewPills .pill').forEach(p => {
     p.addEventListener('click', () => {
       document.querySelectorAll('#geoViewPills .pill').forEach(x => x.classList.remove('active'));
       p.classList.add('active');
       geoView = p.dataset.view;
-      renderGeoMap();
+      renderGeoMaps();
     });
   });
-  renderGeoMap();
+  document.querySelectorAll('#geoLayoutPills .pill').forEach(p => {
+    p.addEventListener('click', () => {
+      document.querySelectorAll('#geoLayoutPills .pill').forEach(x => x.classList.remove('active'));
+      p.classList.add('active');
+      geoLayout = p.dataset.layout;
+      renderGeoMaps();
+    });
+  });
+  document.querySelectorAll('#geoPresets .pill').forEach(p => {
+    p.addEventListener('click', () => {
+      geoLayout = 'compare';
+      geoLeftMethod = p.dataset.left;
+      geoRightMethod = p.dataset.right;
+      document.getElementById('geoLeftSelect').value = geoLeftMethod;
+      document.getElementById('geoRightSelect').value = geoRightMethod;
+      document.querySelectorAll('#geoLayoutPills .pill').forEach(x => x.classList.toggle('active', x.dataset.layout === 'compare'));
+      renderGeoMaps();
+    });
+  });
+  renderGeoMaps();
 
   /* ---------- 4. TAB 2: 4-REGIME SIMULATIONS ---------- */
   let simRegime = 'SteppingStone';
