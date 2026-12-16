@@ -223,8 +223,8 @@ def main() -> None:
 
     bw_rows = []
     for sr, H_cur in H_sw_map.items():
-        # Reference HSK-20 at this switch rate
-        K_ref, _ = haplotype_spectrum_grm(H_cur, window_size=20, stride=10, standardize=True)
+        # Reference HSK-20 at this switch rate (non-overlapping stride=20 matching WMK-20 and WGH-20)
+        K_ref, _ = haplotype_spectrum_grm(H_cur, window_size=20, stride=20, standardize=True)
         pcs_ref, _ = kernel_pca_from_gram(K_ref, n_components=n_comp)
         s_ref = evaluate_structure_recovery(pcs_ref, grid_cohort.coords, grid_cohort.deme_ids, seed=42)
         g_ref = evaluate_confounded_gwas(D_eval, mafs_eval, env_grad, pcs_ref, seed=42)

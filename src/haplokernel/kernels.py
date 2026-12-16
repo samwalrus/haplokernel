@@ -737,6 +737,7 @@ class HSKProjector:
         # Right singular vectors V = B^T @ eigvecs[:, order] / svals
         self.V_loadings_ = (B.T @ eigvecs[:, order]) / svals[None, :]
         pcs_train = U_top * svals[None, :]
+        self.train_col_std_ = np.std(pcs_train, axis=0)
         return pcs_train
 
     def transform(self, hap_list_new: list[np.ndarray]) -> np.ndarray:
@@ -744,10 +745,13 @@ class HSKProjector:
         assert self.inv_sd_ is not None and self.m_scaled_ is not None and self.V_loadings_ is not None
         n_new = hap_list_new[0].shape[0]
         rows_l, cols_l, vals_l = [], [], []
+        total_slots = 0
+        matched_slots = 0
 
         for c_idx, lo, hi, kept_keys, col_offset in self.vocab_per_window_:
             H_flat = hap_list_new[c_idx].reshape(2 * n_new, hap_list_new[c_idx].shape[2])
             keys = self._encode_window_key(H_flat[:, lo:hi])
+            total_slots += keys.size
             pos = np.searchsorted(kept_keys, keys)
             valid = (pos < kept_keys.size)
             valid_idx = np.flatnonzero(valid)
@@ -755,6 +759,7 @@ class HSKProjector:
                 continue
             matched = kept_keys[pos[valid_idx]] == keys[valid_idx]
             hit_haps = valid_idx[matched]
+            matched_slots += int(hit_haps.size)
             if hit_haps.size == 0:
                 continue
             hit_cols = pos[hit_haps] + col_offset
@@ -763,6 +768,7 @@ class HSKProjector:
             cols_l.append(hit_cols.astype(np.int32))
             vals_l.append(np.ones(hit_inds.size, dtype=np.float32))
 
+        self.last_oov_rate_ = 1.0 - (matched_slots / max(total_slots, 1))
         if rows_l:
             Phi_new = sparse.csr_matrix(
                 (np.concatenate(vals_l), (np.concatenate(rows_l), np.concatenate(cols_l))),

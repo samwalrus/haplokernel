@@ -27,7 +27,7 @@ import numpy as np
 import pandas as pd
 from sklearn.linear_model import RidgeCV
 from sklearn.metrics import f1_score
-from sklearn.model_selection import GroupKFold, KFold, StratifiedKFold
+from sklearn.model_selection import GroupKFold, KFold, LeaveOneGroupOut, StratifiedKFold
 from sklearn.neighbors import KNeighborsClassifier
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,6 +49,20 @@ CACHE_DIR = DATA_DIR / "cache"
 BCF_DIR = DATA_DIR / "bcf_common"
 MAP_DIR = ROOT / "data" / "maps" / "grch38" / "no_chr_in_chrom_field"
 HAPLA_BIN = str(ROOT / ".venv_hapla" / "bin" / "hapla")
+
+
+def load_22_autosomes_unfiltered(sample_mask: np.ndarray):
+    """Load all cached common SNPs (before panel-specific MAF filtering) for zero-leakage OOS CV."""
+    hap_list: list[np.ndarray] = []
+    cm_list: list[np.ndarray] = []
+    for c in range(1, 23):
+        z = np.load(CACHE_DIR / f"chr{c}.npz")
+        n_c = int(z["n_common"])
+        H_packed = z["common_haps_packed"][sample_mask]
+        H_chr = np.unpackbits(H_packed, axis=2)[:, :, :n_c]
+        hap_list.append(H_chr)
+        cm_list.append(z["common_cm"])
+    return hap_list, cm_list
 
 
 def load_22_autosomes(sample_mask: np.ndarray):
@@ -170,13 +184,14 @@ def run_hapla_on_panel(
                     mf.write(f"{chr_prefix}{c}\t300000000\t{cms[-1] + 0.001:.6f}\n")
 
         def _load_hapla_pcs(vec_path: Path, val_path: Path) -> np.ndarray:
+            """Load hapla eigenvectors weighted by sqrt(eigenvalue) to match HSK & SNP PCA (U * S)."""
             V = np.loadtxt(vec_path, dtype=np.float64)
             if V.ndim == 1:
                 V = V[:, None]
             V = V[:, :n_components]
             if val_path.exists():
-                s = np.loadtxt(val_path, dtype=np.float64).ravel()[: V.shape[1]]
-                V = V * np.maximum(s, 1e-12)[None, :]
+                eig = np.loadtxt(val_path, dtype=np.float64).ravel()[: V.shape[1]]
+                V = V * np.sqrt(np.maximum(eig, 1e-12))[None, :]
             return V - V.mean(axis=0, keepdims=True)
 
         fix_dir = work_dir / "fix20"
@@ -244,10 +259,12 @@ def eval_spherical_geography(
     lat_deg: np.ndarray,
     lon_deg: np.ndarray,
     groups: np.ndarray | None = None,
+    leave_one_group_out: bool = False,
     seed: int = 42,
 ) -> dict[str, float]:
-    """5-fold CV continuous geographic prediction on the Earth sphere (exact Haversine km).
-    When `groups` is provided, uses GroupKFold to hold out entire populations/sampling sites.
+    """Cross-validated continuous geographic prediction on the Earth sphere (exact Haversine km).
+    When `groups` is provided, holds out entire unique sampling sites (5-fold GroupKFold or
+    LeaveOneGroupOut when `leave_one_group_out=True`).
     """
     lat_r = np.deg2rad(lat_deg)
     lon_r = np.deg2rad(lon_deg)
@@ -258,7 +275,10 @@ def eval_spherical_geography(
     ])
 
     if groups is not None:
-        splits = list(GroupKFold(n_splits=5).split(emb, groups=groups))
+        if leave_one_group_out:
+            splits = list(LeaveOneGroupOut().split(emb, groups=groups))
+        else:
+            splits = list(GroupKFold(n_splits=5).split(emb, groups=groups))
     else:
         splits = list(KFold(n_splits=5, shuffle=True, random_state=seed).split(emb))
 
@@ -300,17 +320,19 @@ def eval_pop_cv(emb: np.ndarray, labels: np.ndarray, seed: int = 42) -> tuple[fl
 
 def eval_true_oos_projection(
     panel_name: str,
-    hap_list: list[np.ndarray],
-    cm_list: list[np.ndarray],
+    hap_list_raw: list[np.ndarray],
+    cm_list_raw: list[np.ndarray],
     pops: np.ndarray,
     lats: np.ndarray,
     lons: np.ndarray,
     n_comp: int = 10,
     seed: int = 42,
 ) -> list[dict]:
-    """Strict 5-fold out-of-sample transfer: fit SNP PCA & HSK loadings ONLY on 80% training
-    individuals, project the 20% held-out individuals with zero leakage, and evaluate held-out
-    population classification and geographic prediction.
+    """Strict 5-fold out-of-sample transfer with ZERO test leakage:
+    - Applies the MAF >= 0.05 filter strictly inside each 80% training fold.
+    - Fits SNP PCA & HSK dictionaries/loadings ONLY on training individuals.
+    - Separately logs OOV haplotype rate, test/train score shrinkage ratio, and variance-rescaled
+      OOS performance to disentangle shrinkage from unrecognised haplotypes.
     """
     n_ind = len(pops)
     _, counts = np.unique(pops, return_counts=True)
@@ -330,6 +352,7 @@ def eval_true_oos_projection(
             self.valid_: list[np.ndarray] = []
             self.V_: list[np.ndarray] = []
             self.scale_: float = 1.0
+            self.last_oov_rate_: float = 0.0
 
         def fit_transform(self, H_tr: list[np.ndarray], cm_pos_list=None) -> np.ndarray:
             n_tr = H_tr[0].shape[0]
@@ -351,13 +374,11 @@ def eval_true_oos_projection(
                 Z_chunks.append(Z)
             self.scale_ = 1.0 / np.sqrt(max(total_snps, 1))
             K *= (self.scale_ ** 2)
-            # Center training Gram (columns of Z are already zero-mean across train)
             eigvals, eigvecs = np.linalg.eigh(0.5 * (K + K.T))
             order = np.argsort(eigvals)[::-1][: self.n_components]
             svals = np.sqrt(np.maximum(eigvals[order], 1e-12))
             U = eigvecs[:, order]
             for Z in Z_chunks:
-                # V_chunk = (Z^T * scale) @ U / svals
                 self.V_.append(((Z.T @ U.astype(np.float32)).astype(np.float64) * self.scale_) / svals[None, :])
             return U * svals[None, :]
 
@@ -376,33 +397,75 @@ def eval_true_oos_projection(
         ("HSK-0.10cM (p>=0.5%, OOS)", lambda: HSKProjector(n_components=n_comp, window_cm=0.10, step_cm=0.10, min_hap_freq=0.005, n_iter=6, seed=seed)),
     ]
 
+    # Pre-compute strictly training-only MAF >= 0.05 masks per fold
+    fold_keeps = []
+    for tr, _ in splits:
+        keeps = []
+        for H_c in hap_list_raw:
+            d_tr = H_c[tr, 0, :] + H_c[tr, 1, :]
+            af = d_tr.mean(axis=0) / 2.0
+            maf = np.minimum(af, 1.0 - af)
+            keeps.append(maf >= 0.05)
+        fold_keeps.append(keeps)
+
     oos_rows = []
     for m_name, ctor in specs:
         t0 = time.time()
         preds_pop = np.empty_like(pops)
+        preds_pop_resc = np.empty_like(pops)
         pred_xyz = np.zeros_like(xyz)
-        for tr, te in splits:
-            H_tr = [H[tr] for H in hap_list]
-            H_te = [H[te] for H in hap_list]
+        pred_xyz_resc = np.zeros_like(xyz)
+        oov_rates = []
+        shrink_ratios = []
+
+        for (tr, te), keeps in zip(splits, fold_keeps):
+            H_tr = [H_c[tr][:, :, kp] for H_c, kp in zip(hap_list_raw, keeps)]
+            H_te = [H_c[te][:, :, kp] for H_c, kp in zip(hap_list_raw, keeps)]
+            cm_tr = [cm_c[kp] for cm_c, kp in zip(cm_list_raw, keeps)]
             proj = ctor()
-            Z_tr = proj.fit_transform(H_tr, cm_pos_list=cm_list)
+            Z_tr = proj.fit_transform(H_tr, cm_pos_list=cm_tr)
             Z_te = proj.transform(H_te)
-            preds_pop[te] = KNeighborsClassifier(n_neighbors=5).fit(Z_tr, pops[tr]).predict(Z_te)
-            p_xyz = RidgeCV(alphas=np.logspace(-3, 3, 13)).fit(Z_tr, xyz[tr]).predict(Z_te)
+            oov_rates.append(float(getattr(proj, "last_oov_rate_", 0.0)))
+
+            tr_std = np.std(Z_tr, axis=0)
+            te_std = np.std(Z_te, axis=0)
+            shrink_ratios.append(float(np.mean(te_std / (tr_std + 1e-12))))
+
+            # Unadjusted test projection
+            knn = KNeighborsClassifier(n_neighbors=5).fit(Z_tr, pops[tr])
+            preds_pop[te] = knn.predict(Z_te)
+            reg = RidgeCV(alphas=np.logspace(-3, 3, 13)).fit(Z_tr, xyz[tr])
+            p_xyz = reg.predict(Z_te)
             pred_xyz[te] = p_xyz / (np.linalg.norm(p_xyz, axis=1, keepdims=True) + 1e-12)
+
+            # Variance-rescaled test projection (isolates shrinkage vs OOV/direction loss!)
+            Z_te_resc = (Z_te - Z_te.mean(axis=0, keepdims=True)) * (tr_std / (te_std + 1e-12))[None, :] + Z_tr.mean(axis=0, keepdims=True)
+            preds_pop_resc[te] = knn.predict(Z_te_resc)
+            p_xyz_r = reg.predict(Z_te_resc)
+            pred_xyz_resc[te] = p_xyz_r / (np.linalg.norm(p_xyz_r, axis=1, keepdims=True) + 1e-12)
 
         acc = float(np.mean(preds_pop == pops))
         mf1 = float(f1_score(pops, preds_pop, average="macro"))
         dist_km = 6371.0 * np.arccos(np.clip(np.sum(xyz * pred_xyz, axis=1), -1.0, 1.0))
+        acc_r = float(np.mean(preds_pop_resc == pops))
+        dist_km_r = 6371.0 * np.arccos(np.clip(np.sum(xyz * pred_xyz_resc, axis=1), -1.0, 1.0))
         oos_rows.append({
             "panel": panel_name,
             "method": m_name,
             "oos_pop_acc": acc,
             "oos_macro_f1": mf1,
             "oos_median_km": float(np.median(dist_km)),
+            "oos_oov_rate": float(np.mean(oov_rates)),
+            "oos_shrinkage_ratio": float(np.mean(shrink_ratios)),
+            "oos_rescaled_acc": acc_r,
+            "oos_rescaled_km": float(np.median(dist_km_r)),
             "oos_runtime_s": time.time() - t0,
         })
-        print(f"    [OOS {m_name:26s}] acc={acc:.3f}, f1={mf1:.3f}, med_km={np.median(dist_km):.0f} ({time.time()-t0:.1f}s)", flush=True)
+        print(
+            f"    [OOS {m_name:26s}] acc={acc:.3f} (resc={acc_r:.3f}), km={np.median(dist_km):.0f} (resc={np.median(dist_km_r):.0f}), "
+            f"OOV={100*np.mean(oov_rates):.1f}%, shrink={np.mean(shrink_ratios):.3f}",
+            flush=True,
+        )
 
     return oos_rows
 
@@ -507,11 +570,13 @@ def run_panel(
                     "runtime_s": time.time() - t,
                 })
 
-    # 6. Strict Out-of-Sample Projection Transfer test (zero test leakage!)
+    # 6. Strict Out-of-Sample Projection Transfer test (training-only MAF filter + OOV/shrinkage diagnostics!)
     oos_rows: list[dict] = []
     if run_oos:
-        print(f"  Running strict 5-fold out-of-sample projection on {panel_name}...", flush=True)
-        oos_rows = eval_true_oos_projection(panel_name, hap_list, cm_list, pops, lats, lons, n_comp=n_comp, seed=seed)
+        print(f"  Running strict training-only-MAF 5-fold out-of-sample projection on {panel_name}...", flush=True)
+        hap_raw, cm_raw = load_22_autosomes_unfiltered(mask)
+        oos_rows = eval_true_oos_projection(panel_name, hap_raw, cm_raw, pops, lats, lons, n_comp=n_comp, seed=seed)
+        del hap_raw, cm_raw
 
     # 7. Balanced genome-wide GWAS & Calibrated 100-Replicate MR evaluation panel
     if run_gwas_mr:
@@ -547,12 +612,16 @@ def run_panel(
             row["region_acc"] = eval_pop_cv(cov, regions, seed=seed)[0] if len(np.unique(regions)) > 1 else np.nan
             g_sph = eval_spherical_geography(cov, lats, lons, seed=seed)
             row.update(g_sph)
-            # Held-out-site geography (GroupKFold by population) when >=10 distinct sites exist
+            # Held-out-site geography grouped strictly by UNIQUE (lat, lon) coordinate pairs!
+            site_ids = np.array([f"{la:.4f}_{lo:.4f}" for la, lo in zip(lats, lons)])
             if n_unique_coords >= 10:
-                g_site = eval_spherical_geography(cov, lats, lons, groups=pops, seed=seed)
+                g_site = eval_spherical_geography(cov, lats, lons, groups=site_ids, seed=seed)
                 row["site_heldout_median_km"] = g_site["median_km"]
+                g_logo = eval_spherical_geography(cov, lats, lons, groups=site_ids, leave_one_group_out=True, seed=seed)
+                row["one_site_out_median_km"] = g_logo["median_km"]
             else:
                 row["site_heldout_median_km"] = np.nan
+                row["one_site_out_median_km"] = np.nan
         else:
             row["pop_acc"] = 1.0 / len(np.unique(pops))
             row["pop_macro_f1"] = 0.0
@@ -561,6 +630,7 @@ def run_panel(
             row["median_km"] = np.nan
             row["mean_km"] = np.nan
             row["site_heldout_median_km"] = np.nan
+            row["one_site_out_median_km"] = np.nan
 
         if run_gwas_mr:
             g_res = evaluate_confounded_gwas(D_eval, mafs_eval, env_lat, cov, n_causal=20, seed=seed)
@@ -602,8 +672,10 @@ def main() -> None:
     is_hgdp = (df_meta["project"] == "HGDP").to_numpy()
     region_arr = df_meta["region"].to_numpy(dtype=str)
 
+    pop_arr = df_meta["population"].to_numpy(dtype=str)
     panel_specs = [
         ("1KG_EUR", is_1kg & (region_arr == "EUR"), 10, True, True),
+        ("1KG_EUR_NO_CEU", is_1kg & (region_arr == "EUR") & (pop_arr != "CEU"), 10, False, False),
         ("1KG_EAS", is_1kg & (region_arr == "EAS"), 10, True, True),
         ("1KG_AFR", is_1kg & (region_arr == "AFR"), 10, False, True),
         ("1KG_GLOBAL_26", is_1kg, 20, False, True),
