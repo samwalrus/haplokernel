@@ -8,9 +8,7 @@
 `haplokernel` is the research codebase, reproducible benchmark suite, and reference Python implementation for:
 
 > **Structured Haplotype Spectrum Kernels as Tunable Timescale Filters for Fine-Scale Population Structure and Confounding Control in GWAS and Mendelian Randomization**  
-> Sam Neaves (2026) — [Interactive Project Website](https://samwalrus.github.io/haplokernel/) | [Manuscript PDF](https://samwalrus.github.io/haplokernel/manuscript.pdf) | [Markdown Draft](paper/manuscript.md) | [LaTeX Source](paper/manuscript.tex)
-
-*(To serve the interactive website on GitHub Pages, enable **Settings → Pages → Source: Deploy from a branch → Branch: `main`, Folder: `/docs`**.)*
+> Sam Neaves (2026, Major Revision) — [Interactive Project Website](https://samwalrus.github.io/haplokernel/) | [Manuscript PDF](https://samwalrus.github.io/haplokernel/manuscript.pdf) | [Markdown Draft](paper/manuscript.md) | [LaTeX Source](paper/manuscript.tex)
 
 ---
 
@@ -18,22 +16,23 @@
 
 Standard GWAS and Mendelian Randomization (MR) adjust for population stratification using PCA on unphased common SNP dosages (`0/1/2`). Because common-SNP allele frequencies reflect **deep, ancient genetic drift**, common-SNP PCA misses **recent, fine-scale geographic structure**—leaving residual bias in GWAS, polygenic scores, and MR.
 
-`haplokernel` treats each diploid individual as a **structured object**—an unordered pair of phased haplotypes $\{h_i^1, h_i^2\}$—and computes a strictly positive semi-definite (PSD) **Haplotype-Allele Spectrum Kernel (`HSK`)** across local genomic windows (defined either by fixed SNP count $k$ or by genetic-map distance $\Delta\text{cM}$):
+`haplokernel` treats each diploid individual as an unordered pair of phased haplotypes $\{h_i^1, h_i^2\}$ and computes a strictly positive semi-definite (PSD) **Haplotype-Allele Spectrum Kernel (`HSK`)** across non-overlapping local windows (defined either by fixed SNP count $k$ or by genetic-map distance $\Delta\text{cM}$), generalizing regional haplotype GRMs (`SNHap-RHM`; Oppong et al., 2022) to scalable genome-wide spectral stratification:
 
-1. **Exact reduction at $k=1$:** At window size $k = 1$, standardized `HSK-1` is mathematically identical to the standard VanRaden/Patterson SNP GRM ($r = 1.000000$).
-2. **Tunable coalescent-timescale filter:** Expanding windows to $k = 20$ common SNPs or $\Delta\text{cM} = 0.10\text{--}0.20\,\text{cM}$ isolates recent recombination-clock shared ancestry—recovering **98% of the optimal time-truncated true ARG oracle** without ARG inference or whole-genome sequencing (WGS) rare variants.
-3. **Biobank-scale linear time & memory:** Matrix-free implicit-centering sparse `HSK-SVD` never forms the $O(N^2)$ Gram matrix, scaling at **$O(N^{1.03})$** ($N = 50{,}000$ diploids in `23.4s` and `369 MB` RAM, 52× less memory than a dense Gram matrix).
+1. **Exact reduction at $k=1$:** At window size $k = 1$, standardized `HSK-1` is mathematically identical to the standard VanRaden/Patterson SNP GRM (max entrywise difference $2.2 \times 10^{-13}$).
+2. **Tunable coalescent-timescale filter:** Expanding windows to $k = 20$ common SNPs or $\Delta\text{cM} = 0.10\text{--}0.20\,\text{cM}$ isolates recent recombination-clock shared ancestry—recovering **97.6% of the optimal time-truncated true ARG oracle** without ARG inference or whole-genome sequencing (WGS) rare variants.
+3. **Biobank-scale linear time & memory:** Matrix-free implicit-centering sparse `HSK-SVD` never forms the $O(N^2)$ Gram matrix, scaling at **$O(N^{1.04})$** ($N = 50{,}000$ diploids in `17.4s`, `369 MB` sparse CSR storage, and `5.03 GB` whole-process peak RSS including the 1.9 GB input array—nearly 4× below a `19.1 GB` dense Gram matrix alone).
 
 ---
 
-## Key Benchmark Highlights
+## Key Benchmark Highlights (Fixed, Unmixed Settings & Calibrated MR)
 
-* **Coalescent timescale theory (`msprime`/`tskit`):** `HSK-40` on common array SNPs ($\text{MAF} \ge 0.05$) achieves $R^2 = 0.737$ ($\lambda_{\text{GC}} = 1.144$) vs. `0.462` (`1.356`) for Common-SNP PCA, matching 98% of the optimal time-truncated true ARG oracle (`T <= 200`: $R^2 = 0.751$).
-* **Variable human recombination map (`chr22` hotspots & coldspots):** Genetic-map windowing (`HSK-0.20cM`, $R^2 = 0.837$, deme accuracy `66.2%`, $\lambda_{\text{GC}} = 1.031$) outperforms fixed-$k$ (`0.817`), Durbin's `PBWT-IBD` (`0.778`), WGS `Rare-SNP PCA` (`0.727`), and even the unweighted `True ARG (T<=200)` oracle (`0.821`).
-* **Whole-genome (all 22 autosomes) 1000 Genomes + HGDP ($N = 3{,}264$ unrelated, 292,898 common phased SNPs) vs. `hapla 1.1.0` & `PBWT-IBD`:**
-  * Within continents: `1KG-EUR` `91.1%` / lowest error **`899 km`** (`HSK-0.20cM`); `1KG-EAS` **`93.4%`** / lowest error **`284 km`**; `1KG-AFR` **`97.9%`** (beating `hapla-PCA` `94.6%` and `PBWT-IBD` `92.1%`); `HGDP-Eurasia` (38 pops) **`87.3%` accuracy / `83.3%` Macro-F1** (highest of all methods).
-  * Multi-continental global (with $\ge 0.5\%$ haplotype allele-frequency floor): **`88.7%` accuracy & `915 km` median error on `1KG-Global-26`** (lowest global error of any method) and **`86.7%` accuracy (`492 km`; `459 km` at `mc=25`) on 47-pop `HGDP-Global`** (highest accuracy of any method).
-  * GWAS & MR calibration: Near-nominal $\lambda_{\text{GC}} \approx 1.00$ and MR FPR `0–4.5%` across `1KG-EUR`, `1KG-EAS`, and `HGDP-Eurasia`, whereas non-linear embeddings of flat SNPs (`UMAP`, `Autoencoder`, `Isomap`), `30× Rare-SNP PCA`, and haplotype sharing profiles (`hapla-HSM`) frequently inflate GWAS/MR (`21–100%` MR FPR).
+* **Coalescent timescale theory (`msprime`/`tskit`):** Non-overlapping `HSK-40` on common array SNPs ($\text{MAF} \ge 0.05$) achieves $R^2 = 0.733$ allele-weighted / `0.729` Oppong equal-window weighted ($\lambda_{\text{GC}} = 1.142$ / `1.137`) vs. `0.462` (`1.354`) for Common-SNP PCA, recovering 97.6% of the optimal time-truncated true ARG oracle (`T <= 200`: $R^2 = 0.751$).
+* **Variable human recombination map (10 seeds, GRCh38 `chr22` hotspots & coldspots):** Genetic-map `HSK-0.20cM` ($R^2 = 0.826$, deme accuracy `66.5%`, $\lambda_{\text{GC}} = 1.038$, calibrated Allele-Score MR FPR `5.8%`) significantly outperforms fixed `HSK-k=40` ($\Delta R^2 = +0.0128$, 95% CI $[+0.0026, +0.0230]$, 9/10 seeds) and equal-window `HSK-0.20cM` ($\Delta R^2 = +0.0083$, 95% CI $[+0.0046, +0.0120]$, 9/10 seeds), while matching `True ARG (T<=200)` ($\Delta R^2 = +0.0058$, 95% CI $[-0.0107, +0.0223]$) and `Oracle Coords` MR calibration (`5.8%` vs. `57.2%` for `Common-SNP PCA`).
+* **Multi-regime calibrated MR (4 regimes × 3 seeds × 100 null MR reps, 100% valid):** Using dual-sample estimability screening, strict pairwise LD pruning ($r^2 < 0.01$), and Burgess et al. (2016) Allele-Score MR (`Oracle Coords` negative control mean FPR = `3.8%` across 1,200 tests), `HSK-40` cuts null MR FPR from `35.0% -> 7.7%` (SteppingStone) and `20.0% -> 7.7%` (Islands, with non-degenerate harmonic non-linear confounder), while tested non-linear embeddings of flat SNPs (`RBF-KPCA`, `Isomap`, `UMAP`, `Autoencoder`) fail to improve—and often degrade—GWAS/MR calibration.
+* **Whole-genome (all 22 autosomes) 1000 Genomes + HGDP ($N = 3{,}264$ unrelated; 292,898 common phased SNPs + 91,834 thinned 30× rare SNPs) vs. `hapla v1.1.0` & `PBWT-IBD` (universal fixed `p >= 0.5%` floor):**
+  * Within continents & Eurasia: `1KG-EUR` `89.5%` / `932 km` (`HSK-0.10cM`) and `88.7%` / lowest error **`890 km`** (`HSK-0.20cM`, vs. `82.1%`/`1,138 km` `hapla-PCA` and `2,054 km` `hapla-HSM`); `1KG-AFR` **`97.6%`** (`569 km`, `HSK-k=20` `515 km`, vs. `94.6%`/`628 km` `hapla-PCA`); `HGDP-Eurasia` (38 pops) **`88.3%` accuracy / `83.8%` Macro-F1** (highest of all methods).
+  * Multi-continental global: **`88.7%` accuracy & lowest global error `915 km` on `1KG-Global-26`** (`HSK-k=20`), and **`86.5%` accuracy & lowest within-sample error `448 km` on 47-pop `HGDP-Global`** (`HSK-0.20cM`; `HSK-0.10cM equal-wt` reaches `848 km` held-out-site `GroupKFold` error).
+  * Calibrated real-data MR (100/100 valid per panel): `Common-SNP PCA` (`5%–8%`) and `HSK` (`2%–7%`) both match `Oracle Coords` (`3%–7%`) on smooth real latitude traits, whereas `hapla-HSM` inflates GWAS/MR (`λ_GC = 1.247` / `18%` FPR in `1KG-EAS`; `λ_GC = 1.135` / `18%` FPR in `HGDP-Eurasia`) and `Thinned Rare-SNP PCA (30x)` collapses on `HGDP-Eurasia` (`82%` FPR).
 
 ---
 
@@ -61,7 +60,7 @@ python3.12 -m venv .venv_hapla
 
 ## How to Use `haplokernel`
 
-### 1. Recommended: Genetic-Map (`cM`) Matrix-Free `HSK-SVD`
+### 1. Recommended: Genetic-Map (`cM`) Matrix-Free `HSK-SVD` (Joint Cohort Adjustment)
 
 Pass a list of per-chromosome phased common-SNP arrays (each `uint8` of shape `(N, 2, M_chr)` in `{0, 1}`, filtered to $\text{MAF} \ge 0.05$) together with interpolated centiMorgan (`cM`) coordinates for each chromosome:
 
@@ -69,25 +68,20 @@ Pass a list of per-chromosome phased common-SNP arrays (each `uint8` of shape `(
 import sys
 sys.path.insert(0, "src")
 
-import numpy as np
 from haplokernel.kernels import haplotype_spectrum_svd_multichrom
 
-# hap_list: list of per-chromosome uint8 arrays, each shape (N_individuals, 2, M_chr)
+# hap_list: list of per-chromosome uint8 arrays, each shape (N_unrelated, 2, M_chr)
 # cm_list:  list of per-chromosome float64 arrays, each shape (M_chr,) in centiMorgans
-n_ind = hap_list[0].shape[0]
-
-# Universal >=0.5% haplotype frequency floor (essential on multi-continental cohorts)
-min_hap_count = max(2, int(round(0.01 * n_ind)))  # 0.005 * 2N
-
 pcs, n_features = haplotype_spectrum_svd_multichrom(
     hap_list,
     n_components=10,
     cm_pos_list=cm_list,
-    window_cm=0.10,          # 0.10–0.20 cM recommended
-    step_cm=0.10,            # non-overlapping windows (fast); use 0.05 for 50% overlap
-    standardize=True,        # inverse-frequency 1/sqrt(2p(1-p)) weighting (crucial!)
-    min_hap_count=min_hap_count,
-    solver="randomized",     # "lanczos" for machine-precision exactness (N <= ~5k)
+    window_cm=0.10,               # 0.10–0.20 cM recommended
+    step_cm=0.10,                 # non-overlapping windows
+    standardize=True,             # inverse-frequency 1/sqrt(2p(1-p)) weighting (essential)
+    min_hap_freq=0.005,           # universal >= 0.5% haplotype allele-frequency floor
+    window_weighting="allele_count",  # or "equal" (Oppong et al. 2022 block weighting)
+    solver="randomized",          # "lanczos" for machine-precision exactness (N <= ~5k)
     n_iter=6,
     seed=42,
 )
@@ -96,7 +90,7 @@ pcs, n_features = haplotype_spectrum_svd_multichrom(
 
 ### 2. Without a Recombination Map: Fixed SNP-Count `HSK-k`
 
-At standard genotyping-array density (~100–500 common SNPs/Mb), `window_size=20` is a strong default:
+At standard genotyping-array density (~100–500 common SNPs/Mb), `window_size=20` with `min_hap_freq=0.005` is a strong default:
 
 ```python
 pcs, n_features = haplotype_spectrum_svd_multichrom(
@@ -105,33 +99,35 @@ pcs, n_features = haplotype_spectrum_svd_multichrom(
     window_size=20,
     stride=20,
     standardize=True,
-    min_hap_count=max(2, int(round(0.01 * n_ind))),
+    min_hap_freq=0.005,
     solver="randomized",
     n_iter=6,
     seed=42,
 )
 ```
 
-### 3. Single-Chromosome Matrix-Free Helper
+### 3. Out-of-Sample Projection (`HSKProjector`)
+
+For projecting new samples onto frozen training haplotype dictionaries and loadings with zero test leakage (see Caveat #4 below regarding high-dimensional PCA shrinkage at modest training $N$):
 
 ```python
-from haplokernel.kernels import haplotype_spectrum_svd_matrix_free
+from haplokernel.kernels import HSKProjector
 
-# H_chr: uint8 array of shape (N, 2, M_common)
-pcs, n_features = haplotype_spectrum_svd_matrix_free(
-    H_chr,
-    window_size=20,
-    stride=20,
+proj = HSKProjector(
     n_components=10,
-    standardize=True,
-    min_hap_count=max(2, int(round(0.01 * H_chr.shape[0]))),
-    solver="randomized",
+    window_cm=0.10,
+    step_cm=0.10,
+    min_hap_freq=0.005,
+    n_iter=6,
+    seed=42,
 )
+Z_train = proj.fit_transform(hap_list_train, cm_pos_list=cm_list)
+Z_test = proj.transform(hap_list_test)
 ```
 
 ### 4. Extracting Phased Common SNPs from VCF/BCF Files
 
-Filter to unrelated individuals, biallelic phased SNPs ($\text{MAF} \ge 0.05$), and convert with `bcftools` (see [scripts/cache_hgdp1kg_22autosomes.py](scripts/cache_hgdp1kg_22autosomes.py) and [src/haplokernel/realdata.py](src/haplokernel/realdata.py) for complete streaming parsers with GRCh38 Beagle map interpolation):
+Filter to unrelated individuals and biallelic phased common SNPs ($\text{MAF} \ge 0.05$) with `bcftools` (see [scripts/cache_hgdp1kg_22autosomes.py](scripts/cache_hgdp1kg_22autosomes.py) and [src/haplokernel/realdata.py](src/haplokernel/realdata.py)):
 
 ```bash
 bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.bcf \
@@ -142,20 +138,18 @@ bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.b
 
 ## Important Caveats & Practical Guidelines
 
-Please keep these empirically validated caveats in mind before using `HSK` on a new cohort:
-
-1. **Phased haplotypes are required — watch the phasing switch-error ceiling:**
-   `HSK` relies on local phase (`0|1` vs `1|0`). Modern imputation/phasing pipelines (SHAPEIT5, Eagle2, TOPMed, UK Biobank) typically have switch-error rates (SER) of `0.5%–1.0%` per heterozygous site, where `HSK-10`, `HSK-20`, and `HSK-0.10/0.20cM` show virtually zero degradation. If your cohort has poor phasing (`SER >= 5%`), avoid long windows (`k >= 40`)—prefer `k = 10–20` or `0.05–0.10 cM`.
-2. **Always apply a haplotype allele-frequency floor on multi-continental cohorts:**
-   With `min_hap_count = 2` (retaining rare doubleton haplotypes), inverse-frequency standardization $1/\sqrt{2p(1-p)}$ assigns extreme leverage to cryptic pairs and bottlenecked isolates in diverse global datasets (dropping `1KG-Global-26` accuracy from `88.7%` to `75.7%`). Setting a **$\ge 0.5\%$ haplotype allele-frequency floor** (`min_hap_count = max(2, int(0.01 * N))`) resolves this cleanly across both 1000 Genomes and HGDP.
-3. **Prefer genetic-map (`cM`) windowing over long fixed-$k$ windows when a recombination map is available:**
-   Across recombination hotspots (especially in high-diversity African cohorts), long fixed SNP windows (`HSK-k=40`) span erratic genetic lengths and can distort continuous geography (`1,960 km` in `1KG-AFR`, vs. `669 km` for `HSK-0.20cM`). Always interpolate a genetic map (e.g., GRCh38/GRCh37 Beagle maps) and never allow windows to cross chromosome boundaries.
-4. **Filter close relatives before computing PCs:**
-   Just like standard SNP PCA and IBD methods, first-/second-degree relatives share long haplotypes and will hijack top `HSK` PCs. Run `HSK` on unrelated individuals first and project relatives onto the resulting loadings if needed.
-5. **Use linear spectral PCs of `HSK`—not UMAP, autoencoders, or raw sharing profiles—as GWAS/MR covariates:**
-   Non-linear embeddings (`UMAP`, `Isomap`, `Autoencoder`) and heavy-tailed sharing matrices (`hapla-HSM`) often produce visually sharp clusters yet distort linear environmental gradients and inflate null MR false-positive rates (`21%–100%`). Use `UMAP(HSK)` for **visualization**, and linear spectral PCs of `HSK` (or `hapla-PCA`) for **regression adjustment**.
+1. **Always apply a $\ge 0.5\%$ haplotype allele-frequency floor (`min_hap_freq=0.005`):**
+   Retaining raw doubletons (`min_hap_count=2`) across diverse multi-continental cohorts gives extreme leverage to cryptic pairs and bottlenecked isolates under $1/\sqrt{2p(1-p)}$ scaling (degrading `1KG-Global` median error from `915 km` to `1,724 km` and `HGDP-Global` `HSK-0.10cM` from `84.9%`/`478 km` to `78.6%`/`1,271 km`).
+2. **Phased haplotypes are required — watch the switch-error ceiling:**
+   `HSK` relies on local phase (`0|1` vs `1|0`). Modern pipelines (SHAPEIT5, Eagle2, TOPMed, UK Biobank) have switch-error rates of `0.5%–1.0%`, where `HSK-10/20/40` show negligible loss. Under noisy phasing (`SER >= 5%`), avoid long windows (`k >= 40`) and prefer `k = 10–20` or `0.05–0.10 cM`.
+3. **Prefer genetic-map (`cM`) windows over long fixed-$k$ windows when a recombination map is available:**
+   Genetic-map `HSK-0.10/0.20cM` equalizes the recombination clock across hotspots and coldspots (`+0.0128` $R^2$ over `HSK-k=40` across 10 seeds; avoids `HSK-k=40` distortion in high-diversity African cohorts). Use `window_weighting="equal"` (Oppong et al., 2022) if cross-site geographic interpolation across heterogeneous populations is prioritized (`848 km` held-out-site error on `HGDP-Global`).
+4. **Joint transductive cohort adjustment vs. small-reference out-of-sample projection:**
+   `HSK` excels when computing ancestry PCs **jointly across a GWAS/MR cohort**. In strict 5-fold out-of-sample projection onto frozen small-reference loadings (`HSKProjector`), high-dimensional PCA spike shrinkage (Lee et al., 2010) and out-of-vocabulary recombinant haplotypes cause raw `HSK` projection to trail `Common-SNP PCA (OOS)` (`56.2%–74.3%` vs. `68.9%–80.3%` on continental panels, narrowing to `70.1%` vs. `73.0%` on `1KG-Global`). For small external reference panels without refitting, prefer `Common-SNP PCA` or shrinkage-corrected models.
+5. **Filter close relatives and use linear spectral PCs (not UMAP/AE/HSM) as GWAS/MR covariates:**
+   Remove first-/second-degree relatives before fitting PCs. Use linear spectral PCs of `HSK` (or `hapla-PCA`) in GWAS/MR regressions—not tested non-linear SNP embeddings (`UMAP`, `Autoencoder`, `Isomap`) or heavy-tailed sharing profiles (`hapla-HSM`, which inflated real-data null MR FPR to `18%` on `1KG-EAS` and `HGDP-Eurasia`).
 6. **Implementation performance note:**
-   The current window encoder in `src/haplokernel/kernels.py` is pure Python/NumPy (`~5–10s` per continental 22-autosome cohort; `23.4s` for $N=50{,}000$ on 20k SNPs). For multi-hundred-thousand-sample whole-genome biobanks, use `solver="randomized"` (`n_iter=6–8`), non-overlapping windows (`step_cm=window_cm`), and consider compiling the window bit-packer to Cython/C (which gives C-speed runtimes comparable to `hapla`).
+   Matrix-free SVD scales at $O(N^{1.04})$ (`17.4s`, `369 MB` CSR, `5.03 GB` whole-process peak RSS at $N=50{,}000$ on 20k SNPs). Because the window bit-packer is pure Python/NumPy (`48–80s` across all 22 autosomes at $N=2{,}496$ vs. `7–10s` for Cython `hapla`), porting the window encoder to C/Cython is recommended for 500k-sample whole-genome biobanks.
 
 ---
 
@@ -163,18 +157,19 @@ Please keep these empirically validated caveats in mind before using `HSK` on a 
 
 ```bash
 # Phase 1: Coalescent Simulations (msprime / tskit)
-.venv/bin/python experiments/mvp_benchmark.py                        # MVP + phasing switch-error ablation
-.venv/bin/python experiments/exp1_timescale_and_bandwidth.py         # Figure 1: ARG timescale RV & WMK/WGH sweep
+.venv/bin/python experiments/exp1_timescale_and_bandwidth.py         # Figure 1: ARG timescale RV, equal-wt & WMK/WGH sweep
 .venv/bin/python experiments/exp2_full_suite.py --wmk-alpha 15.0 --wgh-gamma 8.0 --seeds 42 101 202  # Figure 2
-.venv/bin/python experiments/exp5_cm_vs_k_variable_recomb.py         # Figure 3: Real chr22 map cM vs k vs PBWT-IBD
+.venv/bin/python experiments/exp5_cm_vs_k_variable_recomb.py         # Figure 3: 10-seed real chr22 map cM vs k vs PBWT-IBD
 
 # Phase 2: Real Human Genomes & Scalability
-.venv/bin/python experiments/exp3_1000g_real_data.py                 # 1000G Phase 3 chr21+22 proof of concept
-.venv/bin/python experiments/exp4_scalability_benchmark.py           # Figure 5: Matrix-free scaling to N=50,000
+.venv/bin/python experiments/exp4_scalability_benchmark.py           # Figure 5: Exactness, O(N^1.04) & whole-process peak RSS
 
-# Whole-Genome 22-Autosome HGDP + 1000 Genomes (requires downloading gnomAD GRCh38 BCFs + Beagle maps)
+# Whole-Genome 22-Autosome HGDP + 1000 Genomes (gnomAD GRCh38 BCFs + Beagle maps)
 .venv/bin/python scripts/cache_hgdp1kg_22autosomes.py
-.venv/bin/python experiments/exp6_wholegenome_1kg_hgdp.py            # Figure 4: 22-autosome vs hapla & PBWT-IBD
+.venv/bin/python experiments/exp6_wholegenome_1kg_hgdp.py            # Figure 4 + OOS transfer + min_hap_count sweep
+
+# Rebuild interactive website data directly from results/*.csv
+.venv/bin/python scripts/build_docs_data.py
 ```
 
 ---
@@ -185,22 +180,23 @@ Please keep these empirically validated caveats in mind before using `HSK` on a 
 haplokernel/
 ├── docs/
 │   ├── index.html                           # Self-contained interactive website (GitHub Pages /docs)
+│   ├── data.js                              # Auto-generated JSON payload from results/*.csv
 │   ├── manuscript.pdf                       # Compiled PDF copy for direct web viewing
-│   ├── research_plan.md                     # Initial research specification
 │   └── assets/                              # Publication figures served by the website
 ├── paper/
-│   ├── manuscript.pdf                       # Publication-grade compiled LaTeX PDF
+│   ├── manuscript.pdf                       # Publication-grade compiled LaTeX PDF (12 pages)
 │   ├── manuscript.tex                       # LaTeX source
 │   └── manuscript.md                        # Markdown manuscript
 ├── src/haplokernel/
-│   ├── kernels.py                           # HSK-k, HSK-cM, MS-HSK, WMK-k, WGH-k & matrix-free HSK-SVD
+│   ├── kernels.py                           # HSK-k, HSK-cM, equal-wt, HSKProjector, WMK-k, WGH-k & matrix-free SVD
 │   ├── pbwt.py                              # Numba-accelerated Durbin (2014) PBWT-IBD sharing matrix
 │   ├── simulate.py                          # 4-regime msprime models & time-truncated tskit ARG eGRM
 │   ├── embeddings.py                        # RBF-KPCA, Isomap, UMAP, bottleneck autoencoder baselines
-│   ├── gwas_mr.py                           # Vectorized GWAS & two-sample MR confounding framework
+│   ├── gwas_mr.py                           # Vectorized GWAS & calibrated Allele-Score / LD-pruned IVW MR
 │   └── realdata.py                          # Fast bcftools VCF streaming loader
 ├── scripts/
-│   └── cache_hgdp1kg_22autosomes.py         # 22-autosome gnomAD HGDP+1KG streaming cache & BCF builder
-├── experiments/                             # Scripts reproducing all 6 paper experiments
-└── results/                                 # Complete benchmark CSVs and high-DPI figures
+│   ├── cache_hgdp1kg_22autosomes.py         # 22-autosome gnomAD HGDP+1KG streaming cache & BCF builder
+│   └── build_docs_data.py                   # Generates docs/data.js directly from canonical results/*.csv
+├── experiments/                             # Scripts reproducing all paper experiments
+└── results/                                 # Canonical benchmark CSVs and high-DPI figures
 ```

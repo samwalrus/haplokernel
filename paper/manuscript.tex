@@ -1,6 +1,6 @@
 \documentclass[11pt,a4paper]{article}
 
-\usepackage[margin=0.95in]{geometry}
+\usepackage[margin=0.90in]{geometry}
 \usepackage{mathpazo}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
@@ -25,82 +25,96 @@
 \captionsetup{font=small,labelfont=bf}
 \setlength{\parskip}{0.45em}
 \setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{1.8em}
 
 \title{\textbf{Structured Haplotype Spectrum Kernels as Tunable Timescale Filters for Fine-Scale Population Structure and Confounding Control in GWAS and Mendelian Randomization}}
 \author{Sam Neaves}
-\date{December 2026}
+\date{December 2026 (Major Revision)}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-\noindent Population stratification remains a persistent source of confounding in genome-wide association studies (GWAS), polygenic scores (PGS), and Mendelian randomization (MR). Standard practice adjusts for ancestry via principal component analysis (PCA) on unphased common SNP dosages, which reflects deep ancient drift and misses recent fine-scale geographic structure—motivating costly alternatives such as whole-genome sequencing (WGS) rare-variant PCA, chromosome painting, haplotype clustering (\texttt{hapla}), or ancestral recombination graph (ARG) inference. Meanwhile, non-linear manifold embeddings (UMAP, Isomap, RBF-KPCA, autoencoders) are increasingly used for visualization, yet their validity as GWAS/MR regression covariates remains poorly understood.
+\noindent Population stratification remains a persistent source of confounding in genome-wide association studies (GWAS), polygenic scores (PGS), and Mendelian randomization (MR). Standard practice adjusts for ancestry via principal component analysis (PCA) on unphased common SNP dosages, which reflects deep ancient drift and misses recent fine-scale geographic structure---motivating costly alternatives such as whole-genome sequencing (WGS) rare-variant PCA, chromosome painting, haplotype clustering (\texttt{hapla}), or ancestral recombination graph (ARG) inference. Meanwhile, non-linear manifold embeddings (RBF-KPCA, Isomap, UMAP, autoencoders) are widely explored for visualization, yet their validity as linear GWAS/MR covariates remains under-characterized.
 
-We formalize diploid phased genomes as structured data (unordered haplotype pairs) and introduce the \textbf{Haplotype-Allele Spectrum Kernel (\texttt{HSK})}, a strictly positive semi-definite (PSD) genomic relationship matrix over local windows defined by fixed SNP count ($k$) or genetic-map distance ($\Delta\text{cM}$), combined with inverse-frequency standardization and haplotype allele-frequency regularization. At $k = 1$, \texttt{HSK-$k$} reduces identically to the standard SNP GRM ($r = 1.000000$); increasing window span shifts spectral sensitivity continuously toward recent coalescent events. Using coalescent simulations (\texttt{msprime}/\texttt{tskit}) with time-truncated true ARGs, we prove window span acts as an explicit coalescent-timescale filter: common-SNP \texttt{HSK-40} recovers 98\% of the optimal time-truncated ARG oracle ($R^2 = 0.737$ vs.\ $0.751$; $\lambda_{\text{GC}} = 1.144$ vs.\ $1.134$). Under a real variable human recombination map (\texttt{chr22}), genetic-map windowing (\texttt{HSK-0.20cM}) equalizes the recombination clock and outperforms fixed-$k$, Durbin's \texttt{PBWT-IBD}, WGS rare-SNP PCA, and the unweighted \texttt{True ARG ($T \le 200$)} oracle ($R^2 = 0.837$, accuracy $66.2\%$, $\lambda_{\text{GC}} = 1.031$). Across four demographic regimes, common-SNP \texttt{HSK} matches or surpasses WGS rare-SNP PCA and sharply cuts null MR false-positive rates ($64.8\% \to 23.2\%$ stepping-stone; $33.3\% \to 8.2\%$ islands), whereas non-linear embeddings of flat SNPs fail to improve—and often severely degrade—GWAS/MR calibration.
+We formalize diploid phased genomes as unordered haplotype pairs and study the \textbf{Haplotype-Allele Spectrum Kernel (\texttt{HSK})}, a strictly positive semi-definite (PSD) genomic relationship matrix over non-overlapping local windows defined by fixed SNP count ($k$) or genetic-map distance ($\Delta\text{cM}$), combined with inverse-frequency standardization, allele-count vs.\ equal-window block weighting (connecting directly to regional haplotype GRMs in \texttt{SNHap-RHM}; Oppong et al., 2022), and haplotype allele-frequency regularization. At $k = 1$, \texttt{HSK-$k$} reduces identically to the standard SNP GRM (max entrywise difference $2.2 \times 10^{-13}$); increasing window span shifts spectral sensitivity continuously toward recent coalescent events. Using coalescent simulations (\texttt{msprime}/\texttt{tskit}) with time-truncated true ARGs, we show window span acts as an explicit coalescent-timescale filter: non-overlapping common-SNP \texttt{HSK-40} recovers 97.6\% of the optimal time-truncated ARG oracle ($R^2 = 0.733$ allele-weighted, $0.729$ equal-window, vs.\ $0.751$ for \texttt{ARG $T \le 200$}; $\lambda_{\text{GC}} = 1.142$ vs.\ $1.134$). Across 10 seeds under a real variable human recombination map (GRCh38 \texttt{chr22}), genetic-map windowing (\texttt{HSK-0.20cM}, $R^2 = 0.826$, deme accuracy $66.5\%$, $\lambda_{\text{GC}} = 1.038$) significantly beats fixed-$k$ \texttt{HSK-$k=40$} ($\Delta R^2 = +0.0128$, 95\% CI $[+0.0026, +0.0230]$, 9/10 seeds) and equal-window \texttt{HSK-0.20cM} ($\Delta R^2 = +0.0083$, 95\% CI $[+0.0046, +0.0120]$, 9/10 seeds), while matching oracle \texttt{True ARG ($T \le 200$)} ($\Delta R^2 = +0.0058$, 95\% CI $[-0.0107, +0.0223]$). Using a calibrated two-sample Allele-Score and LD-pruned IVW MR suite ($r^2 < 0.01$, dual-sample estimability screening, zero silent dropouts, verified against an \texttt{Oracle Coords} negative control achieving $3.8\text{--}5.8\%$ null FPR), common-SNP \texttt{HSK} slashes null MR FPR under fine-scale stratification ($57.2\% \to 5.8\%$ variable recombination; $35.0\% \to 7.7\%$ stepping-stone; $20.0\% \to 7.7\%$ islands), whereas tested non-linear SNP embeddings fail to improve---and often degrade---GWAS/MR calibration.
 
-Across \textbf{all 22 autosomes} of the harmonized 30$\times$ SHAPEIT5-phased \textbf{1000 Genomes + HGDP} dataset ($N = 3{,}264$ unrelated individuals; 292,898 common phased SNPs; 91,834 30$\times$ rare SNPs; 26 1000G and 47 HGDP populations), we benchmark directly against \texttt{hapla 1.1.0} (\texttt{hapla-PCA}, \texttt{hapla-HSM}) and \texttt{PBWT-IBD}. Within continents, \texttt{HSK} matches or leads all competitors (\texttt{1KG-EUR} $91.1\%$ / $899\text{ km}$; \texttt{1KG-EAS} $93.4\%$ / $284\text{ km}$; \texttt{1KG-AFR} $97.9\%$; \texttt{HGDP-Eurasia} $87.3\%$, $\text{Macro-F1} = 83.3\%$). On global panels, a universal $\ge 0.5\%$ haplotype frequency floor eliminates doubleton leverage noise, lifting \texttt{HSK} to \textbf{88.7\% / 915 km on \texttt{1KG-Global-26}} (lowest global error of any method) and \textbf{86.7\% (492 km) on 47-pop \texttt{HGDP-Global}} (highest accuracy of any method), while maintaining near-nominal GWAS/MR calibration ($\lambda_{\text{GC}} \approx 1.00$, MR FPR $0\text{--}4.5\%$, vs.\ $21.1\text{--}21.7\%$ for \texttt{hapla-HSM}). A matrix-free sparse SVD solver matches dense eigendecomposition exactly (Lanczos correlation $1.000000$) and scales linearly at $O(N^{1.03})$—processing $N = 50{,}000$ diploids in 23.4\,s and 369\,MB RAM ($52\times$ less memory than a dense Gram matrix).
+Across \textbf{all 22 autosomes} of harmonized 30$\times$ SHAPEIT5-phased \textbf{1000 Genomes + HGDP} ($N = 3{,}264$ unrelated individuals; 292,898 common phased SNPs; 91,834 thinned 30$\times$ rare SNPs), we benchmark fixed, unmixed \texttt{HSK} settings ($p_{\min} \ge 0.5\%$) against \texttt{hapla v1.1.0} (\texttt{hapla-PCA}, \texttt{hapla-HSM}; Meisner, Benros \& Rasmussen, 2025) and \texttt{PBWT-IBD}. Fixed \texttt{HSK-0.10/0.20cM} and \texttt{HSK-$k=20$} consistently outperform \texttt{Common-SNP PCA}, \texttt{Thinned Rare-SNP PCA (30x)}, and \texttt{PBWT-IBD}, and match or exceed \texttt{hapla-PCA} (\texttt{1KG-EUR} $89.5\%$/$932\text{ km}$ and $88.7\%$/$890\text{ km}$; \texttt{1KG-AFR} $97.6\%$/$569\text{ km}$; \texttt{HGDP-Eurasia} $88.3\%$, $\text{Macro-F1}=83.8\%$; \texttt{1KG-Global-26} $88.7\%$/$915\text{ km}$; \texttt{HGDP-Global} $86.5\%$/$448\text{ km}$). On smooth real latitude traits, \texttt{Common-SNP PCA} and \texttt{HSK} both maintain nominal MR calibration ($2\text{--}7\%$ FPR, matching \texttt{Oracle Coords} $3\text{--}7\%$), whereas \texttt{hapla-HSM} distorts continuous geography ($2{,}054\text{ km}$ EUR; $1{,}777\text{ km}$ AFR; $2{,}125\text{ km}$ held-out-site HGDP Global) and inflates GWAS/MR ($\lambda_{\text{GC}} = 1.247$ / $18\%$ MR FPR in \texttt{1KG-EAS}; $\lambda_{\text{GC}} = 1.135$ / $18\%$ MR FPR in \texttt{HGDP-Eurasia}). Strict out-of-sample projection (\texttt{HSKProjector}) reveals an essential caveat: while \texttt{HSK} excels in \emph{joint transductive cohort adjustment}, projecting small held-out test sets onto frozen high-dimensional \texttt{HSK} loadings suffers stronger PCA shrinkage and out-of-vocabulary dropout than \texttt{Common-SNP PCA}. Finally, matrix-free sparse SVD matches dense eigendecomposition exactly (Lanczos correlation $1.000000$; \texttt{rSVD(6)} $0.9891$) and scales linearly at $O(N^{1.04})$---processing $N = 50{,}000$ diploids in 17.4\,s with 369\,MB CSR storage and 5.03\,GB whole-process peak RSS (vs.\ 19.1\,GB for a dense Gram matrix alone).
 \end{abstract}
 
 \section{Introduction}
 
 Controlling for population stratification is central to modern genetic epidemiology. When allele frequencies vary across geographically or socially structured subpopulations that also differ in environmental exposures, unadjusted genetic associations suffer from systematic confounding---inflating GWAS test statistics, biasing polygenic score portability, and violating the exchangeability assumption of Mendelian randomization (MR).
 
-Standard linear Principal Component Analysis (PCA) on unphased common SNP dosages (\texttt{0/1/2}) reliably captures ancient continental divergence, yet fails when population stratification is \emph{recent and geographically fine-scale} (Zaidi \& Mathieson, 2020). Recent divergence (20--200 generations) leaves minimal drift in common-SNP allele frequencies, but creates pronounced local sharing of extended haplotypes and recent rare mutations. Consequently, common-SNP PCA leaves residual confounding in GWAS, PGS, and MR, motivating costly alternatives such as whole-genome sequencing (WGS) rare-variant PCA, within-family designs, hidden Markov model chromosome painting (\texttt{ChromoPainter}/\texttt{fineSTRUCTURE}; Lawson et al., 2012), inferred Ancestral Recombination Graphs (\texttt{eGRM}; Fan, Mancuso \& Chiang, 2022), or scalable local haplotype clustering (\texttt{HaploNet}, Meisner \& Albrechtsen, 2022; \texttt{hapla}, Meisner et al., 2024). Concurrently, non-linear manifold embeddings---UMAP (Diaz-Papkovich et al., 2019), Isomap, kernel PCA (\texttt{PSIKO}, Popescu et al., 2014; \texttt{KLFDAPC}, Qin et al., 2022), and autoencoders---are widely explored for visualization, yet their validity as regression covariates in GWAS and MR remains largely untested.
+Standard linear Principal Component Analysis (PCA) on unphased common SNP dosages (\texttt{0/1/2}) reliably captures ancient continental divergence, yet fails when population stratification is \emph{recent and geographically fine-scale} (Zaidi \& Mathieson, 2020). Recent divergence (20--200 generations) leaves minimal drift in common-SNP allele frequencies, but creates pronounced local sharing of extended haplotypes and recent rare mutations. Consequently, common-SNP PCA leaves residual confounding in GWAS, PGS, and MR under fine-scale stratification, motivating alternatives such as whole-genome sequencing (WGS) rare-variant PCA, within-family designs, hidden Markov model chromosome painting (\texttt{ChromoPainter}/\texttt{fineSTRUCTURE}; Lawson et al., 2012), inferred Ancestral Recombination Graphs (\texttt{eGRM}; Fan, Mancuso \& Chiang, 2022), regional haplotype heritability GRMs (\texttt{SNHap-RHM}; Oppong et al., 2022), or scalable local haplotype clustering (\texttt{HaploNet}, Meisner \& Albrechtsen, 2022; \texttt{hapla}, Meisner, Benros \& Rasmussen, 2025). Concurrently, non-linear manifold embeddings---UMAP (Diaz-Papkovich et al., 2019), Isomap, kernel PCA (\texttt{PSIKO}, Popescu et al., 2014; \texttt{KLFDAPC}, Qin et al., 2022), and autoencoders---are widely explored for visualization, yet their validity as linear regression covariates in GWAS and MR remains under-characterized.
 
 In this study we address four core questions:
 \begin{enumerate}
-    \item \textbf{Theoretical mechanism:} Can a minimal, strictly PSD structured kernel over local phased common-SNP haplotypes---without iterative clustering, HMM painting, WGS rare variants, or ARG inference---act as a tunable coalescent-timescale filter?
-    \item \textbf{Genetic-map vs.\ SNP-count windowing:} Does defining local windows by genetic distance ($\Delta\text{cM}$) via human recombination maps improve timescale uniformity and geographic preservation across recombination hotspots and coldspots compared to fixed SNP-count ($k$) windows?
-    \item \textbf{Structured kernels vs.\ modern haplotype competitors and non-linear embeddings:} How do \texttt{HSK-$k$} and \texttt{HSK-cM} compare head-to-head against \texttt{hapla-PCA}, \texttt{hapla-HSM}, Durbin's \texttt{PBWT-IBD}, 30$\times$ WGS rare-variant PCA, and non-linear embeddings across simulated regimes and whole-genome (all 22 autosomes) 1000 Genomes + HGDP cohorts?
-    \item \textbf{Biobank scalability:} Can exact/randomized matrix-free sparse SVD scale \texttt{HSK} linearly to tens of thousands of individuals on standard hardware?
+    \item \textbf{Theoretical mechanism \& prior-art unification:} How does a strictly PSD kernel over local phased common-SNP haplotypes---extending regional haplotype GRMs (Oppong et al., 2022) to genome-wide spectral stratification without iterative clustering, HMM painting, WGS rare variants, or ARG inference---act as a tunable coalescent-timescale filter?
+    \item \textbf{Genetic-map windowing \& block weighting:} Does defining local windows by genetic distance ($\Delta\text{cM}$) via human recombination maps improve timescale uniformity across recombination hotspots and coldspots compared to fixed SNP count ($k$), and how does allele-count weighting compare to equal-window weighting (Oppong et al., 2022)?
+    \item \textbf{Real-data benchmarks, calibrated MR, \& out-of-sample transfer:} How do fixed, unmixed \texttt{HSK} settings compare head-to-head against \texttt{hapla-PCA}, \texttt{hapla-HSM}, Durbin's \texttt{PBWT-IBD}, thinned 30$\times$ rare-SNP PCA, and tested non-linear embeddings across simulated regimes and all 22 autosomes of 1000 Genomes + HGDP---on accuracy, within-sample and held-out-site geography, strict out-of-sample projection, and calibrated GWAS/MR?
+    \item \textbf{Biobank scalability:} Can exact/randomized matrix-free sparse SVD scale \texttt{HSK} linearly to tens of thousands of individuals in both CSR matrix storage and whole-process peak RSS?
 \end{enumerate}
 
 \section{Methods}
 
-\subsection{Diploid Structured Kernels: \texorpdfstring{\texttt{HSK-$k$}, \texttt{HSK-cM}, \texttt{WMK-$k$}, and \texttt{WGH-$k$}}{HSK-k, HSK-cM, WMK-k, and WGH-k}}
+\subsection{Diploid Structured Kernels: \texorpdfstring{\texttt{HSK-$k$}, \texttt{HSK-cM}, Equal-Window Weighting, \texttt{WMK-$k$}, and \texttt{WGH-$k$}}{HSK-k, HSK-cM, Equal-Window Weighting, WMK-k, and WGH-k}}
 
-Let diploid individual $i \in \{1, \dots, N\}$ carry an unordered pair of phased haplotypes $\{h_i^1, h_i^2\} \subset \{0, 1\}^M$ across ordered biallelic markers. Each chromosome is partitioned independently into contiguous local windows $w = 1, \dots, W$ either by \textbf{fixed SNP count $k$} (\texttt{HSK-$k$}) or by \textbf{fixed genetic-map span $\Delta\text{cM}$} (\texttt{HSK-cM}, interpolating GRCh38 Beagle recombination maps with bounds $\text{min\_snps}=5$, $\text{max\_snps}=160$).
+Let diploid individual $i \in \{1, \dots, N\}$ carry an unordered pair of phased haplotypes $\{h_i^1, h_i^2\} \subset \{0, 1\}^M$ across ordered biallelic markers. Across all simulations and real-data benchmarks, each chromosome is partitioned independently into \textbf{non-overlapping} contiguous windows $w = 1, \dots, W$ either by \textbf{fixed SNP count $k$} (\texttt{stride=$k$}) or by \textbf{fixed genetic-map span $\Delta\text{cM}$} (\texttt{step\_cm=$\Delta\text{cM}$}, interpolating GRCh38 Beagle recombination maps with bounds $\text{min\_snps}=5$, $\text{max\_snps}=160$).
 
-\paragraph{Haplotype-Allele Spectrum Kernel (\texttt{HSK-$k$} / \texttt{HSK-cM}).}
-Within window $w$, let $\mathcal{A}_w$ denote the set of distinct local haplotype sequences observed at least \texttt{min\_hap\_count} times (regularizing rare doubleton/isolate noise via a haplotype allele-frequency floor $p_{\min} \approx 0.5\%$ in large multi-continental cohorts) and not fixed in the sample. Letting $c_{i,w,s} \in \{0, 1, 2\}$ be individual $i$'s copy count of haplotype allele $s \in \mathcal{A}_w$ and $p_{w,s} = \frac{1}{2N}\sum_{i=1}^N c_{i,w,s}$, we define the standardized sparse feature matrix $\tilde{\Phi} \in \mathbb{R}^{N \times P}$ and Gram matrix:
+\paragraph{Haplotype-Allele Spectrum Kernel (\texttt{HSK}) and Connection to Oppong et al.\ (2022).}
+Within window $w$, let $\mathcal{A}_w$ denote the set of distinct local haplotype sequences observed at least $c_{\min} = \max(\texttt{min\_hap\_count},\, \lceil p_{\min}\cdot 2N\rceil)$ times and not fixed ($< 2N$). Letting $c_{i,w,s} \in \{0, 1, 2\}$ be individual $i$'s copy count of haplotype allele $s \in \mathcal{A}_w$ and $p_{w,s} = \frac{1}{2N}\sum_{i=1}^N c_{i,w,s}$, define the standardized feature entry:
 \begin{equation}
-\tilde{\phi}_{w,s}(i) = \frac{c_{i,w,s} - 2p_{w,s}}{\sqrt{2p_{w,s}(1 - p_{w,s})}}, \qquad K_{\text{HSK}} = \frac{1}{P}\tilde{\Phi}\tilde{\Phi}^\top.
+\tilde{\phi}_{w,s}(i) = \frac{c_{i,w,s} - 2p_{w,s}}{\sqrt{2p_{w,s}(1 - p_{w,s})}}.
 \end{equation}
-\texttt{HSK} is strictly PSD, invariant to within-window haplotype ordering, reduces identically to the VanRaden/Patterson SNP GRM at $k = 1$ (verified numerically to $r = 1.000000$), and combines \textbf{recombination-clock timescale filtering} with \textbf{inverse-frequency rarity weighting}.
+Oppong et al.\ (2022, \texttt{SNHap-RHM}) introduced this centered, $\sqrt{2p(1-p)}$-scaled haplotype dosage formulation to construct regional haplotype GRMs $K_w = \frac{1}{h_w}\tilde{\Phi}_w\tilde{\Phi}_w^\top$ ($h_w = |\mathcal{A}_w|$) for heritability mapping. Aggregating genome-wide across $W$ active windows admits two natural normalizations:
+\begin{equation}
+K_{\text{HSK}}^{\text{allele}} = \frac{1}{P}\sum_{w=1}^W \tilde{\Phi}_w\tilde{\Phi}_w^\top = \sum_{w=1}^W \frac{h_w}{P} K_w, \qquad
+K_{\text{HSK}}^{\text{equal}} = \frac{1}{W}\sum_{w=1}^W K_w,
+\end{equation}
+where $P = \sum_w h_w$. Default \emph{allele-count weighting} weights windows proportionally to local retained haplotype diversity $h_w$, whereas \emph{equal-window weighting} (\texttt{equal-wt}) assigns equal trace weight per window regardless of local recombination diversity. Both are strictly PSD, permutation-invariant to haplotype ordering, and reduce identically to the VanRaden/Patterson SNP GRM at $k=1$ (max entrywise difference $2.2 \times 10^{-13}$).
 
 \paragraph{Windowed Mismatch (\texttt{WMK-$k$}) and Generalised Hamming (\texttt{WGH-$k$}) Kernels.}
-To isolate exact-match rarity standardization from smooth mismatch tolerance and diploid optimal assignment (Landwehr \& Mielik\"ainen, 2008), we compare against:
-\begin{itemize}
-    \item \textbf{Haussler (1999) R-convolution mismatch set kernel (\texttt{WMK-$k$}):}
-    \begin{equation}
-    K_{\text{WMK}}^{(k,\alpha)}(i, j) = \frac{1}{4W} \sum_{w=1}^{W} \sum_{a,b \in \{1,2\}} \exp\!\left(-\frac{\alpha}{k}\, d_H(h_{i,w}^a, h_{j,w}^b)\right),
-    \end{equation}
-    strictly PSD by Schur product closure and converging to the \emph{unstandardized} exact-match count kernel as $\alpha \to \infty$.
-    \item \textbf{Windowed Generalised Hamming (\texttt{WGH-$k$}):}
-    \begin{equation}
-    d_w(i,j) = \min\!\Big(d_H(h_{i,w}^1, h_{j,w}^1) + d_H(h_{i,w}^2, h_{j,w}^2),\; d_H(h_{i,w}^1, h_{j,w}^2) + d_H(h_{i,w}^2, h_{j,w}^1)\Big),
-    \end{equation}
-    with similarity $S_{\text{WGH}}^{(k,\gamma)}(i,j) = \frac{1}{W}\sum_{w=1}^W \exp(-\frac{\gamma}{2k} d_w(i,j))$.
-\end{itemize}
-
-\subsection{Biobank-Scalable Matrix-Free Sparse \texorpdfstring{\texttt{HSK-SVD}}{HSK-SVD}}
-
-Because each individual contributes at most $2W$ non-zero entries to $\Phi$, the scaled sparse matrix $\Phi_s = \Phi \operatorname{diag}(s)$ requires strictly $O(N \cdot W)$ memory. Writing the implicitly centered matrix as $Z = \Phi_s - \mathbf{1}_N m^\top$ ($m = \mu \odot s$), matrix--block products execute without forming dense $Z$ or the $O(N^2)$ Gram matrix:
+To isolate exact-match rarity standardization from smooth mismatch tolerance and diploid optimal assignment (Landwehr \& Mielik\"ainen, 2008), we compare against the strictly PSD Haussler (1999) R-convolution mismatch set kernel:
 \begin{equation}
-Z V = \Phi_s V - \mathbf{1}_N(m^\top V), \qquad Z^\top U = \Phi_s^\top U - m(\mathbf{1}_N^\top U).
+K_{\text{WMK}}^{(k,\alpha)}(i, j) = \frac{1}{4W} \sum_{w=1}^{W} \sum_{a,b \in \{1,2\}} \exp\!\left(-\frac{\alpha}{k}\, d_H(h_{i,w}^a, h_{j,w}^b)\right),
 \end{equation}
-We extract top singular vectors via exact \textbf{Lanczos} (\texttt{scipy.sparse.linalg.svds}) or \textbf{Randomized Subspace Iteration} (\texttt{rSVD}; Halko, Martinsson \& Tropp, 2011).
+which converges to the \emph{unstandardized} exact-match count kernel as $\alpha \to \infty$, and the Windowed Generalised Hamming similarity:
+\begin{equation}
+S_{\text{WGH}}^{(k,\gamma)}(i,j) = \frac{1}{W}\sum_{w=1}^W \exp\!\left(-\frac{\gamma}{2k}\, d_w(i,j)\right),
+\end{equation}
+where $d_w(i,j) = \min\big(d_H(h_{i,w}^1, h_{j,w}^1) + d_H(h_{i,w}^2, h_{j,w}^2),\; d_H(h_{i,w}^1, h_{j,w}^2) + d_H(h_{i,w}^2, h_{j,w}^1)\big)$.
+
+\subsection{Matrix-Free Sparse \texorpdfstring{\texttt{HSK-SVD}}{HSK-SVD} and Out-of-Sample Projection (\texorpdfstring{\texttt{HSKProjector}}{HSKProjector})}
+
+Because each individual contributes at most $2W$ non-zero entries to $\Phi$, the scaled sparse matrix $\Phi_s = \Phi \operatorname{diag}(s)$ occupies strictly $O(N \cdot W)$ storage. Writing $Z = \Phi_s - \mathbf{1}_N m^\top$ ($m = \mu \odot s$), matrix--block products execute implicitly without forming dense $Z$ or the $O(N^2)$ Gram matrix:
+\begin{equation}
+Z V = \Phi_s V - \mathbf{1}_N(m^\top V), \qquad Z^\top U = \Phi_s^\top U - m(\mathbf{1}_N^\top U),
+\end{equation}
+solved via exact \textbf{Lanczos} (\texttt{scipy.sparse.linalg.svds}) or \textbf{Randomized Subspace Iteration} (\texttt{rSVD}; Halko, Martinsson \& Tropp, 2011).
+
+To separate \emph{joint transductive cohort embedding} (the standard GWAS/MR adjustment workflow) from \emph{inductive out-of-sample projection}, \texttt{HSKProjector} fits the per-window haplotype vocabulary, training allele frequencies $p_{\text{tr}}$, scaling factors $s_{\text{tr}}$, and right singular loadings $V_{\text{tr}} = Z_{\text{tr}}^\top U_{\text{tr}} \Sigma_{\text{tr}}^{-1}$ strictly on training individuals, and projects held-out individuals via $Z_{\text{te}} V_{\text{tr}}$ with zero test leakage.
+
+\subsection{Calibrated Two-Sample Mendelian Randomization Evaluation}
+
+An internal audit of naive index-spaced IVW MR revealed that spacing instruments by index alone leaves residual LD ($r^2 > 0.8$ in many sets), inflating naive IVW rejection rates even under exact true-coordinate adjustment, while rare zero-variance variants in the split outcome sample silently dropped replicates. We rebuilt \texttt{evaluate\_confounded\_mr} with four safeguards:
+\begin{enumerate}
+    \item \textbf{Dual-sample estimability screening:} Candidate instruments must satisfy $\text{MAC} \ge 5$ and residual genotype sum-of-squares $> 10^{-4}$ in \emph{both} exposure (Sample 1) and outcome (Sample 2) halves.
+    \item \textbf{Strict pairwise LD pruning ($r^2 < 0.01$):} Instruments are selected greedily by exposure F-statistic requiring residual $r^2 < 0.01$ in \emph{both} samples.
+    \item \textbf{Allele-Score MR (Burgess, Dudbridge \& Thompson, 2016) + LD-pruned IVW:} Our primary estimator forms the externally weighted allele score $S_2 = G_{2,\text{res}} \hat{\gamma}_1$ in Sample 2 and computes $\hat{\beta}_{\text{Score}} = (S_2^\top y_{2,\text{res}})/(S_2^\top S_2)$ with exact residual-variance standard error (inherently robust to any residual weak LD), reported alongside LD-pruned fixed-effect IVW.
+    \item \textbf{Mandatory \texttt{Oracle Coords} negative control:} Every MR experiment evaluates exact true geographic coordinates (\texttt{Oracle Coords}) and logs attempted vs.\ valid counts, signed bias, MAE, and empirical FPR ($\alpha=0.05$). Across all revised experiments (1,200 null tests in Exp 2; 500 in Exp 5; 300 in Exp 6), \textbf{100\% of replicates are valid} (zero dropouts) and \texttt{Oracle Coords} achieves \textbf{3.8\%--5.8\% null FPR} with near-zero signed bias ($|\text{bias}| \le 0.007$).
+\end{enumerate}
 
 \subsection{Competitors, Simulations, and Whole-Genome Real Data}
 
-\paragraph{Modern Haplotype Competitors \& Non-Linear Baselines.}
-We benchmark against official \texttt{hapla v1.1.0} (Meisner et al., 2024) on identical filtered 22-autosome \texttt{.bcf} inputs: \texttt{hapla-PCA (k=20)}, \texttt{hapla-PCA (Adaptive cM)} (\texttt{--adaptive --max-cm 0.1 --map}), and \texttt{hapla-HSM} (\texttt{--hsm-svd --map}, a fast ChromoPainter-family haplotype-sharing kernel). We additionally implement exact Durbin (2014) \texttt{PBWT-IBD} Algorithm 3 in Numba (accumulating pairwise diploid shared segment lengths $\ge \Delta\text{cM}_{\min}$ with $\log(1+x)$ stabilization), plus non-linear baselines (\texttt{RBF-KPCA}, \texttt{Isomap}, \texttt{UMAP}, and feedforward bottleneck \texttt{Autoencoder}).
+\paragraph{Competitors.}
+We benchmark against official \texttt{hapla v1.1.0} (Meisner, Benros \& Rasmussen, 2025) on identical deduplicated 22-autosome \texttt{.bcf} inputs: \texttt{hapla-PCA (k=20)}, \texttt{hapla-PCA (Adaptive cM)} (\texttt{--adaptive --max-cm 0.1 --map}), and \texttt{hapla-HSM} (\texttt{--hsm-svd --map}); exact Numba-accelerated Durbin (2014) \texttt{PBWT-IBD} Algorithm 3; and representative non-linear baselines (\texttt{RBF-KPCA}, \texttt{Isomap}, \texttt{UMAP}, and feedforward bottleneck \texttt{Autoencoder}).
 
 \paragraph{Coalescent Simulations (\texttt{msprime} v1.3.4 / \texttt{tskit} v0.6.4).}
-(i) \emph{Experiment 1}: 2D stepping-stone grid ($T_{\text{split}}=100$) and 3-level hierarchical tree ($T=80/350/1500$) compared against exact time-truncated true ARG eGRMs (\texttt{ts.decapitate($T_{\max}$)}) across $T_{\max} \in \{25, 50, 100, 200, 500, 2000, \infty\}$ via off-diagonal RV correlation, plus \texttt{WMK}/\texttt{WGH} bandwidth and switch-error (0--10\%) ablations. (ii) \emph{Experiment 2}: 4 regimes (\texttt{SteppingStone}, \texttt{Islands}, \texttt{Hierarchical}, \texttt{Admixture}) $\times$ 3 seeds $\times$ 3 spatial confounders (\texttt{gradient}, \texttt{patch}, \texttt{nonlinear} radial) evaluating structure recovery, GWAS $\lambda_{\text{GC}}$ and causal power, and two-sample IVW MR (null $\beta_{XY}=0$ and causal $\beta_{XY}=0.30$). (iii) \emph{Experiment 5}: 3-seed stepping-stone simulation driven by the real GRCh38 \texttt{chr22} variable human recombination map (25\,Mb = 48.67\,cM).
+(i) \emph{Experiment 1}: 2D stepping-stone grid ($T_{\text{split}}=100$) and 3-level hierarchical tree ($T=80/350/1500$) vs.\ exact time-truncated true ARG eGRMs (\texttt{ts.decapitate($T_{\max}$)}), plus standardization/equal-window ablations and \texttt{WMK}/\texttt{WGH} bandwidth sweeps at 0\%, 2\%, 5\% switch error. (ii) \emph{Experiment 2}: 4 regimes (\texttt{SteppingStone}, \texttt{Islands}, \texttt{Hierarchical}, \texttt{Admixture}) $\times$ 3 seeds $\times$ 3 confounders (\texttt{gradient}, \texttt{patch}, \texttt{nonlinear}---redesigning the circular \texttt{Islands} non-linear confounder as a non-degenerate harmonic wave $\sin(2\theta)+0.5\cos(3\theta)$, $\text{SD}=1.00$), with 100 null + 50 causal MR replicates per seed. (iii) \emph{Experiment 5}: \textbf{10 independent seeds} (50 MR reps/seed) driven by the real GRCh38 \texttt{chr22} variable human recombination map (25\,Mb = 48.67\,cM), reporting paired 95\% $t$-intervals across seeds.
 
 \paragraph{Whole-Genome Real Human Validation (Experiment 6, All 22 Autosomes).}
-We processed all 22 autosomes of the harmonized gnomAD v3.1 30$\times$ SHAPEIT5-phased GRCh38 \textbf{1000 Genomes + HGDP} panel filtered strictly to high-quality unrelated samples ($N = 3{,}264$: \texttt{1000 Genomes} $N=2{,}496$, 26 pops; \texttt{HGDP} $N=768$, 47 global pops with continuous sampling latitude and longitude), extracting 292,898 array-density common phased SNPs ($\text{MAF} \ge 0.05$, with GRCh38 Beagle cM coordinates), 91,834 real 30$\times$ WGS rare SNPs ($0.002 \le \text{MAF} < 0.05$), and matched filtered \texttt{.bcf} inputs for \texttt{hapla}. Continuous geographic error is measured via 5-fold CV \texttt{RidgeCV} predicting 3D unit-sphere coordinates mapped to exact Haversine great-circle distance (km).
+We processed all 22 autosomes of the harmonized gnomAD v3.1 30$\times$ SHAPEIT5-phased GRCh38 \textbf{1000 Genomes + HGDP} panel filtered strictly to high-quality unrelated samples ($N = 3{,}264$: \texttt{1000 Genomes} $N=2{,}496$, 26 pops/sites; \texttt{HGDP} $N=768$, 47 pops across 45 unique lat/lon sites; \texttt{HGDP Eurasia} $N=685$, 38 pops across 36 unique sites), extracting 292,898 array-density common phased SNPs ($\text{MAF} \ge 0.05$, with GRCh38 Beagle cM coordinates) and 91,834 thinned 30$\times$ rare SNPs ($0.002 \le \text{MAF} < 0.05$, explicitly labeled \texttt{Thinned Rare-SNP PCA (30x)} because streaming retained $\sim$1-in-150 rare variants rather than all WGS rare variants). A single reproducible script evaluates fixed, unmixed settings (\texttt{p>=0.5\%}, \texttt{mc=2}, and \texttt{equal-wt}), within-sample 5-fold spherical Haversine geography, \textbf{held-out-site \texttt{GroupKFold} geography} (for panels with $\ge 10$ unique sites), strict 5-fold \textbf{out-of-sample projection (\texttt{HSKProjector})}, a reproducible \texttt{min\_hap\_count} sweep, and 100-replicate calibrated MR on latitude-confounded traits.
 
 \section{Results}
 
@@ -109,136 +123,166 @@ We processed all 22 autosomes of the harmonized gnomAD v3.1 30$\times$ SHAPEIT5-
 \begin{figure}[tbp]
     \centering
     \includegraphics[width=\textwidth]{../results/exp1_timescale_bandwidth.png}
-    \caption{\textbf{Experiment 1: Haplotype window length $k$ as a coalescent-timescale filter and kernel bandwidth study.} (A--B) Off-diagonal centered Gram RV correlation between common-SNP \texttt{HSK-$k$} and exact time-truncated true ARG eGRMs (\texttt{ts.decapitate($T_{\max}$)}) across a 2D stepping-stone grid and 3-level hierarchical tree. (C) Truncating deep ancestral branches restores true ARG spatial $R^2$ from $0.429$ ($T=\infty$) to $0.751$ ($T \le 200$), matched by common-SNP \texttt{HSK-40} ($0.737$). (D--F) Decomposition of window length vs.\ inverse-frequency standardization and mismatch/generalised-Hamming bandwidth sweeps at 0\% and 5\% phasing switch error.}
+    \caption{\textbf{Experiment 1: Non-overlapping haplotype window length $k$ as a coalescent-timescale filter and kernel bandwidth study.} (A--B) Off-diagonal centered Gram RV correlation between common-SNP \texttt{HSK-$k$} and exact time-truncated true ARG eGRMs (\texttt{ts.decapitate($T_{\max}$)}) across a 2D stepping-stone grid and 3-level hierarchical tree. (C) Truncating deep branches restores true ARG spatial $R^2$ from $0.429$ ($T=\infty$) to $0.751$ ($T \le 200$), tracked by common-SNP \texttt{HSK-40} ($0.733$); extreme truncation ($T \le 25, 50$) disconnects clades and yields off-scale negative linear $R^2$ ($-38.4, -3.34$, annotated). (D--F) Decomposition of allele-count vs.\ Oppong equal-window weighting vs.\ unstandardized \texttt{HSK}, and mismatch/generalised-Hamming bandwidth sweeps at 0\% and 5\% switch error.}
     \label{fig:exp1}
 \end{figure}
 
 Figure~\ref{fig:exp1} establishes the mathematical mechanism of \texttt{HSK}:
 \begin{itemize}
-    \item \textbf{Diagonal timescale alignment (Panels A--B):} \texttt{HSK-1} matches untruncated full-tree \texttt{ARG($T \le \infty$)} to $\text{RV} = 0.970$ (Grid) and $0.998$ (Hierarchical). Increasing $k$ from $1 \to 80$ monotonically suppresses ancient branch noise while boosting alignment with recent genealogy ($T \le 100$: $0.56 \to 0.89$ Grid, $0.43 \to 0.82$ Hierarchical; $T \le 200$: $0.93$ and $0.90$).
-    \item \textbf{Matching the optimal ARG oracle without ARG inference (Panel C):} Unweighted full-tree \texttt{ARG($T \le \infty$)} achieves only $R^2 = 0.429$ ($\lambda_{\text{GC}} = 1.369$) because deep ancestral branches ($T \sim 20{,}000$) dominate branch length. Truncating at $T_{\max}=200$ restores the oracle to $R^2 = 0.751$ ($\lambda_{\text{GC}} = 1.134$); common-SNP \texttt{HSK-40} recovers 98\% of this optimum ($R^2 = 0.737$, $\lambda_{\text{GC}} = 1.144$) in 0.27\,s.
-    \item \textbf{Standardization, IBD=1 set-sum geometry, and switch-error robustness (Panels D--F):} As $\alpha \to \infty$, \texttt{WMK-20} plateaus at $R^2 = 0.558$, matching \emph{unstandardized} \texttt{HSK-20} ($0.553$), proving that inverse-frequency standardization supplies an additional $+0.16$ $R^2$ ($0.553 \to 0.713$). \texttt{WGH-20} declines at sharp $\gamma$ ($0.540 \to 0.460$) because diploid joint pairing penalizes single-chromosome IBD=1 sharing. Under realistic phasing error (0.5--1.0\%), \texttt{HSK-10/20/40} show negligible degradation ($0.713 \to 0.710$ for \texttt{HSK-20}), while extreme 10\% error reveals a clean bias--robustness trade-off (\texttt{HSK-20} retains $0.656$ vs.\ $0.045$ for \texttt{HSK-40}).
+    \item \textbf{Diagonal timescale alignment (Panels A--B):} \texttt{HSK-1} matches untruncated \texttt{ARG($T \le \infty$)} to $\text{RV} = 0.970$ (Grid) and $0.998$ (Hierarchical). Increasing $k$ from $1 \to 80$ suppresses ancient branch noise while boosting alignment with recent genealogy ($T \le 100$: $0.56 \to 0.88$ Grid, $0.43 \to 0.82$ Hierarchical; $T \le 200$: $0.91\text{--}0.93$ Grid, $0.82\text{--}0.90$ Hierarchical).
+    \item \textbf{Matching the optimal ARG oracle \& extreme-truncation behavior (Panel C):} Full-tree unweighted \texttt{ARG($T \le \infty$)} achieves only $R^2 = 0.429$ ($\lambda_{\text{GC}} = 1.369$), whereas extreme truncation ($T_{\max} \le 25, 50$) disconnects clades and yields negative linear $R^2$ ($-38.4, -3.34$) even as local deme $k$-NN accuracy rises ($0.335, 0.533$). At the optimum $T_{\max}=200$ ($R^2 = 0.751$, $\lambda_{\text{GC}} = 1.134$), non-overlapping common-SNP \texttt{HSK-40} recovers 97.6\% of the oracle ($R^2 = 0.733$, $\lambda_{\text{GC}} = 1.142$).
+    \item \textbf{Standardization, equal-window weighting, and switch-error robustness (Panels D--F):} Inverse-frequency standardization drives the dominant gain (\texttt{HSK-40}: $0.589 \to 0.733$; \texttt{HSK-20}: $0.557 \to 0.715$). Under uniform recombination, Oppong equal-window weighting ($0.729$, $\lambda_{\text{GC}}=1.137$) closely tracks allele-count weighting ($0.733$, $\lambda_{\text{GC}}=1.142$). As $\alpha \to \infty$, \texttt{WMK-20} plateaus at $0.558$ (matching \emph{unstandardized} \texttt{HSK-20} $0.557$), while \texttt{WGH-20} declines at sharp $\gamma$ ($0.540 \to 0.460$) because diploid joint pairing penalizes single-chromosome IBD=1 sharing. Under heavy 5\% switch error (Panel F), \texttt{HSK-20} retains $R^2 = 0.688$, far above \texttt{WMK-20} ($0.515$) and \texttt{WGH-20} ($0.514$).
 \end{itemize}
 
-\subsection{Multi-Regime Confounded GWAS \& MR: Structured Kernels vs.\ Non-Linear Embeddings (Experiment 2)}
+\subsection{Multi-Regime Confounded GWAS \& Calibrated MR (Experiment 2)}
 
 \begin{figure}[tbp]
     \centering
     \includegraphics[width=\textwidth]{../results/exp2_multiregime_summary.png}
-    \caption{\textbf{Experiment 2: Multi-regime, multi-seed benchmark across 4 demographic regimes ($\times 3$ seeds).} Structured haplotype kernels (\texttt{HSK-20}, \texttt{MS-HSK}) match or exceed WGS rare-variant PCA across all regimes and cut null MR false-positive rates, whereas non-linear embeddings of flat SNPs (\texttt{RBF-KPCA}, \texttt{Isomap}, \texttt{UMAP}, \texttt{Autoencoder}) fail to improve or severely degrade GWAS/MR calibration.}
+    \caption{\textbf{Experiment 2: Multi-regime, multi-seed benchmark across 4 demographic regimes ($\times 3$ seeds; 300 null MR tests/regime, 100\% valid).} \texttt{HSK-20} and \texttt{HSK-40} match or exceed WGS rare-variant PCA across all regimes and cut calibrated null Allele-Score MR FPR to near-nominal levels on \texttt{SteppingStone} and \texttt{Islands} (black bar = \texttt{Oracle Coords} negative control, mean FPR $3.8\%$). Panels B--C cap y-axes for legibility with outlier callouts for collapsed \texttt{Autoencoder} and linear 2D \texttt{Oracle Coords} under non-linear confounding.}
     \label{fig:exp2}
 \end{figure}
 
-Across all four demographic regimes (3 seeds each, 45 MR replicates per method per regime; Figure~\ref{fig:exp2}), common-SNP \texttt{HSK-40} matches or outperforms WGS \texttt{Rare-SNP PCA} on fine-scale deme accuracy in every regime (\texttt{SteppingStone}: $41.9\%$ vs.\ $41.0\%$, $R^2 = 0.699$ vs.\ $0.681$; \texttt{Islands}: $89.7\%$ vs.\ $89.6\%$; \texttt{Hierarchical}: $87.1\%$ vs.\ $86.7\%$; \texttt{Admixture}: $47.4\%$ vs.\ $46.3\%$), cutting null MR FPR from $64.8\% \to 23.2\%$ (\texttt{SteppingStone}), $33.3\% \to 8.2\%$ (\texttt{Islands}), and $60.7\% \to 34.5\%$ (\texttt{Admixture}) while increasing causal GWAS power. Conversely, non-linear embeddings on flat SNPs fail as GWAS/MR covariates: \texttt{RBF-KPCA} barely improves on linear PCA even under radial non-linear confounding; \texttt{Isomap} breaks on disconnected hierarchical clusters ($\lambda_{\text{GC}}: 1.026 \to 1.127$); \texttt{UMAP (SNP PCs)} leaves $39\text{--}51\%$ MR FPR; and \texttt{Autoencoder (SNP PCs)} collapses across all regimes ($68\text{--}92\%$ MR FPR; Hierarchical $\lambda_{\text{GC}} = 2.95$).
+Across all four regimes (300 null MR tests per regime, 100/100 valid per seed; Figure~\ref{fig:exp2}):
+\begin{itemize}
+    \item \textbf{Verified negative control:} \texttt{Oracle Coords} achieves mean null MR FPR = \textbf{3.8\%} across 1,200 tests ($3.3\%$ SteppingStone, $3.3\%$ Islands, $5.3\%$ Hierarchical, $3.0\%$ Admixture; signed bias $-0.002$). Under non-linear confounders on \texttt{Islands} (redesigned harmonic wave, unadjusted $\lambda_{\text{GC}}=2.038$) and \texttt{Hierarchical} ($\lambda_{\text{GC}}=4.193$), linear adjustment for 2D \texttt{Oracle Coords} leaves severe inflation ($\lambda_{\text{GC}} = 2.048$ and $4.502$), whereas 10 \texttt{HSK-40} eigenvectors span those non-linear harmonics and cut inflation to \textbf{1.120} and \textbf{1.088}.
+    \item \textbf{4-for-4 consistency matching WGS Rare-SNP PCA:} Common-SNP \texttt{HSK-40} matches or surpasses WGS \texttt{Rare-SNP PCA} on fine-scale deme accuracy in every regime (\texttt{SteppingStone}: $40.8\%$ vs.\ $41.0\%$, $R^2=0.695$ vs.\ $0.681$; \texttt{Islands}: $90.4\%$ vs.\ $89.6\%$; \texttt{Hierarchical}: $87.2\%$ vs.\ $86.7\%$; \texttt{Admixture}: $46.2\%$ vs.\ $46.3\%$). On calibrated null MR, \texttt{HSK-40} slashes FPR from $35.0\% \to 7.7\%$ on \texttt{SteppingStone} (matching \texttt{Rare-SNP PCA} $7.7\%$) and $20.0\% \to 7.7\%$ on \texttt{Islands} (beating \texttt{Rare-SNP PCA} $8.7\%$), preserves nominal $5.3\%$ FPR on \texttt{Hierarchical}, and yields modest reduction on 20-gen continuous \texttt{Admixture} ($22.3\% \to 19.3\%$; \texttt{HSK-20}: $17.3\%$).
+    \item \textbf{Tested non-linear SNP embeddings fail as linear covariates:} \texttt{RBF-KPCA (SNPs)} mirrors linear PCA ($36.0\%$ SteppingStone, $20.7\%$ Islands); \texttt{Isomap} breaks on disconnected hierarchical clusters ($\lambda_{\text{GC}}: 1.026 \to 1.127$, MR FPR $13.7\%$); \texttt{UMAP (SNP PCs)} leaves $35.3\%$ MR FPR on SteppingStone; and \texttt{Autoencoder (SNP PCs)} degrades across all regimes ($48.7\text{--}71.7\%$ MR FPR; Hierarchical gradient $\lambda_{\text{GC}} = 2.95$).
+\end{itemize}
 
 \subsection{Genetic-Map (cM) Windowing Under Real Human Recombination Hotspots (Experiment 5)}
 
 \begin{figure}[tbp]
     \centering
     \includegraphics[width=\textwidth]{../results/exp5_cm_vs_k_variable_recomb.png}
-    \caption{\textbf{Experiment 5: Fixed SNP-count ($k$) vs.\ genetic-map (cM) windowing and \texttt{PBWT-IBD} under the real GRCh38 \texttt{chr22} human recombination map (3 seeds).} Equalizing the recombination clock via \texttt{HSK-0.20cM} achieves the highest spatial recovery ($R^2 = 0.837$, deme accuracy $66.2\%$) and tightest GWAS calibration ($\lambda_{\text{GC}} = 1.031$), outperforming fixed-$k$, \texttt{PBWT-IBD}, WGS rare-SNP PCA, and the unweighted \texttt{True ARG ($T \le 200$)} oracle.}
+    \caption{\textbf{Experiment 5: Fixed SNP-count ($k$) vs.\ genetic-map (cM) windowing, equal-window weighting, and \texttt{PBWT-IBD} under the real GRCh38 \texttt{chr22} recombination map (10 seeds).} \texttt{HSK-0.20cM} achieves the highest spatial recovery ($R^2 = 0.826$, deme accuracy $66.5\%$) and matches oracle \texttt{True ARG ($T \le 200$)} and \texttt{Oracle Coords} MR calibration ($5.8\%$ FPR). \texttt{PBWT-IBD ($\ge 1.00$\,cM)} and \texttt{HSK-0.10cM} achieve the numerically closest GWAS $\lambda_{\text{GC}}$ ($1.035, 1.036$), with \texttt{HSK-0.20cM} at $1.038$.}
     \label{fig:exp5}
 \end{figure}
 
 \begin{table}[tbp]
 \centering
-\caption{Variable human recombination map benchmark (GRCh38 \texttt{chr22} map, 25\,Mb = 48.67\,cM, mean over 3 seeds).}
+\caption{Variable human recombination map benchmark (GRCh38 \texttt{chr22} map, 25\,Mb = 48.67\,cM, mean over 10 independent seeds; 500 valid null MR tests per method).}
 \label{tab:exp5}
-\resizebox{0.92\textwidth}{!}{%
-\begin{tabular}{lcccccc}
+\resizebox{0.96\textwidth}{!}{%
+\begin{tabular}{lccccccc}
 \toprule
-Method (Common SNPs except WGS/ARG) & Spatial $R^2$ $\uparrow$ & Deme Acc $\uparrow$ & Grad $\lambda_{\text{GC}}$ $\downarrow$ & Null MR Bias $\downarrow$ & Null MR FPR $\downarrow$ & Runtime \\
+Method (Common SNPs except WGS/ARG/Oracle) & Spatial $R^2$ $\uparrow$ & Deme Acc $\uparrow$ & Grad $\lambda_{\text{GC}}$ $\downarrow$ & MR MAE $\downarrow$ & MR Bias & MR FPR $\downarrow$ & Runtime \\
 \midrule
-Common-SNP PCA & 0.206 & 12.8\% & 1.495 & 0.194 & 72.1\% & 0.14\,s \\
-Rare-SNP PCA (WGS) & 0.727 & 38.4\% & 1.126 & 0.065 & 10.8\% & 0.35\,s \\
-PBWT-IBD ($\ge 1.00$\,cM) & 0.778 & 48.0\% & 1.041 & 0.082 & 19.5\% & 0.18\,s \\
-HSK-$k=40$ (fixed SNPs) & 0.817 & 61.8\% & 1.039 & 0.067 & 17.2\% & 0.40\,s \\
-\textbf{HSK-0.20cM (genetic map)} & \textbf{0.837} & \textbf{66.2\%} & \textbf{1.031} & 0.071 & 15.6\% & \textbf{0.28\,s} \\
-True ARG ($T \le 200$, oracle) & 0.821 & 63.4\% & 1.019 & 0.059 & 13.0\% & 1.17\,s \\
+Common-SNP PCA & 0.200 & 15.0\% & 1.531 & 0.176 & +0.173 & 57.2\% & 1.05\,s \\
+Rare-SNP PCA (WGS) & 0.723 & 40.5\% & 1.083 & 0.069 & +0.027 & 7.2\% & 0.80\,s \\
+PBWT-IBD ($\ge 1.00$\,cM) & 0.772 & 45.6\% & \textbf{1.035} & 0.070 & +0.022 & 7.4\% & 0.97\,s \\
+HSK-$k=40$ (fixed SNPs) & 0.814 & 64.0\% & 1.050 & 0.066 & +0.017 & 5.8\% & 0.22\,s \\
+HSK-0.10cM (genetic map) & 0.815 & 62.7\% & 1.036 & 0.068 & +0.010 & 6.8\% & 0.23\,s \\
+HSK-0.20cM (equal-wt, Oppong) & 0.818 & 63.4\% & 1.041 & 0.066 & +0.006 & \textbf{5.6\%} & 0.16\,s \\
+\textbf{HSK-0.20cM (genetic map)} & \textbf{0.826} & \textbf{66.5\%} & 1.038 & \textbf{0.063} & +0.011 & \textbf{5.8\%} & \textbf{0.14\,s} \\
+True ARG ($T \le 200$, oracle) & 0.821 & 65.7\% & 1.041 & 0.065 & +0.014 & 5.8\% & 1.30\,s \\
+Oracle Coords (negative control) & 1.000 & 100.0\% & 0.994 & 0.060 & +0.002 & 5.8\% & --- \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
-Under real human recombination hotspots and coldspots (Table~\ref{tab:exp5}, Figure~\ref{fig:exp5}), fixed-$k$ windows span uneven genetic lengths, whereas genetic-map windowing (\texttt{HSK-0.20cM}) equalizes the coalescent clock across the chromosome—outperforming fixed \texttt{HSK-$k=40$} ($R^2 = 0.837 / 66.2\%$ vs.\ $0.817 / 61.8\%$), Durbin's \texttt{PBWT-IBD} ($0.778 / 48.0\%$), WGS rare-SNP PCA ($0.727 / 38.4\%$), and even the unweighted \texttt{True ARG ($T \le 200$)} oracle ($0.821 / 63.4\%$).
+Across 10 independent seeds under real GRCh38 \texttt{chr22} hotspots and coldspots (Table~\ref{tab:exp5}, Figure~\ref{fig:exp5}), paired 95\% $t$-intervals establish that \textbf{\texttt{HSK-0.20cM} significantly beats fixed \texttt{HSK-$k=40$}} ($\Delta R^2 = +0.0128$, 95\% CI $[+0.0026, +0.0230]$, 9/10 seeds positive), \textbf{beats equal-window \texttt{HSK-0.20cM}} ($\Delta R^2 = +0.0083$, 95\% CI $[+0.0046, +0.0120]$, 9/10 seeds positive), and \textbf{statistically matches oracle \texttt{True ARG ($T \le 200$)}} ($\Delta R^2 = +0.0058$, 95\% CI $[-0.0107, +0.0223]$, 5/10 seeds), achieving $5.8\%$ calibrated null MR FPR (identical to \texttt{Oracle Coords} $5.8\%$, vs.\ $57.2\%$ for \texttt{Common-SNP PCA}).
 
-\subsection{Whole-Genome (22 Autosomes) 1000 Genomes + HGDP vs.\ \texorpdfstring{\texttt{hapla} \& \texttt{PBWT-IBD}}{hapla and PBWT-IBD} (Experiment 6)}
+\subsection{Whole-Genome (22 Autosomes) 1000 Genomes + HGDP Benchmark (Experiment 6)}
 
 \begin{figure}[tbp]
     \centering
     \includegraphics[width=\textwidth]{../results/exp6_wholegenome_1kg_hgdp.png}
-    \caption{\textbf{Experiment 6: Whole-genome (22 autosomes) 1000 Genomes ($N=2{,}496$) + HGDP ($N=768$) benchmark against modern haplotype competitors.} (A--B) 5-fold population accuracy across 1000G and HGDP panels (using $\ge 0.5\%$ haplotype frequency floor on multi-continental global panels). (C) Continuous spherical great-circle prediction error (km). (D) Haplotype allele-frequency regularization (\texttt{min\_hap\_count}) unlocks multi-continental \texttt{HSK}. (E) Whole-genome latitude-confounded null MR FPR. (F) Whole-genome wall-clock runtime at $N=2{,}496$.}
+    \caption{\textbf{Experiment 6: Unified fixed-setting whole-genome (22 autosomes) 1000 Genomes ($N=2{,}496$) + HGDP ($N=768$) benchmark.} Every bar derives directly from a single unmixed setting (\texttt{HSK} with universal $p_{\min} \ge 0.5\%$). (A--B) 5-fold population accuracy. (C) Continuous spherical great-circle error (km). (D) Reproducible \texttt{min\_hap\_count} regularization sweep. (E) Calibrated 100-replicate Allele-Score MR FPR (black bar = \texttt{Oracle Coords} control, $3\text{--}7\%$). (F) Whole-genome runtime at $N=2{,}496$.}
     \label{fig:exp6}
 \end{figure}
 
 \begin{table}[tbp]
 \centering
-\caption{Whole-genome (all 22 autosomes, 292,898 common phased SNPs + 91,834 30$\times$ rare SNPs) 1000 Genomes + HGDP benchmark. Global panels report \texttt{HSK} with universal $\ge 0.5\%$ haplotype frequency floor.}
+\caption{Fixed-setting, unmixed whole-genome (all 22 autosomes, 292,898 common phased SNPs + 91,834 thinned 30$\times$ rare SNPs) 1000 Genomes + HGDP benchmark. All \texttt{HSK} columns use a uniform $p_{\min} \ge 0.5\%$ frequency floor; MR panels report 100/100 valid calibrated Allele-Score tests. Parentheses in geographic rows show held-out-site (\texttt{GroupKFold}) median km.}
 \label{tab:exp6}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{llcccccccc}
+\begin{tabular}{llcccccccccc}
 \toprule
-Panel & Metric & Common PCA & 30$\times$ Rare PCA & \textbf{HSK-$k=20$} & \textbf{HSK-cM} & hapla-PCA (k=20) & hapla-PCA (cM) & hapla-HSM & PBWT-IBD \\
+Panel {\scriptsize(pops/sites, $N$)} & Metric & Common PCA & Thinned 30$\times$ & \textbf{HSK-$k=20$} & \textbf{HSK-0.10cM} & \textbf{HSK-0.20cM} & hapla-PCA(20) & hapla(Adp) & hapla-HSM & PBWT-IBD & Oracle \\
 \midrule
-\textbf{1KG EUR} & Pop Acc $\uparrow$ & 82.7\% & 78.8\% & \textbf{90.9\%}$^\dagger$ & 89.9\% & 82.1\% & 85.4\% & 90.9\% & 86.2\% \\
-{\small(5 pops, $N=514$)} & Median km $\downarrow$ & 1,181 & 1,640 & 1,131 & \textbf{899} & 1,138 & 1,063 & 2,054 & 972 \\
- & $\lambda_{\text{GC}}$ / MR FPR & 0.997 / 4.3\% & 1.005 / 8.7\% & \textbf{0.985 / 0.0\%} & \textbf{1.002 / 0.0\%} & 0.984 / 0.0\% & 0.981 / 0.0\% & 1.003 / 0.0\% & 0.992 / 9.5\% \\
+\textbf{1KG EUR} & Pop Acc $\uparrow$ & 82.7\% & 78.8\% & 88.5\% & \textbf{89.5\%} & 88.7\% & 82.1\% & 85.4\% & \textbf{90.9\%} & 86.2\% & 100\% \\
+{\scriptsize(5/5, $N=514$)} & Median km $\downarrow$ & 1,181 & 1,640 & 982 & 932 & \textbf{890} & 1,138 & 1,063 & 2,054 & 972 & 410 \\
+ & $\lambda_{\text{GC}}$ / MR FPR & 0.997 / 5\% & 1.005 / 5\% & 0.991 / 7\% & 0.995 / 5\% & 0.980 / 5\% & 0.984 / 3\% & 0.981 / 2\% & 1.003 / 2\% & 0.992 / 4\% & 0.986 / 7\% \\
 \midrule
-\textbf{1KG EAS} & Pop Acc $\uparrow$ & 89.8\% & 83.8\% & \textbf{93.4\%} & 92.2\% & 93.0\% & 93.2\% & \textbf{94.6\%} & 89.2\% \\
-{\small(5 pops, $N=501$)} & Median km $\downarrow$ & 391 & 581 & 334 & \textbf{284} & 289 & 320 & 386 & 394 \\
- & $\lambda_{\text{GC}}$ / MR FPR & 1.017 / 0.0\% & 1.040 / 8.7\% & \textbf{1.001 / 0.0\%} & \textbf{0.996 / 0.0\%} & 1.008 / 0.0\% & 1.002 / 0.0\% & 1.247 / 21.7\% & 1.017 / 4.2\% \\
+\textbf{1KG EAS} & Pop Acc $\uparrow$ & 89.8\% & 83.8\% & 91.0\% & 92.6\% & 93.0\% & 93.0\% & 93.2\% & \textbf{94.6\%} & 89.2\% & 100\% \\
+{\scriptsize(5/5, $N=501$)} & Median km $\downarrow$ & 391 & 581 & 299 & 294 & 300 & \textbf{289} & 320 & 386 & 394 & 48 \\
+ & $\lambda_{\text{GC}}$ / MR FPR & 1.017 / 8\% & 1.040 / 3\% & 1.003 / 6\% & 0.988 / 4\% & 0.986 / 5\% & 1.008 / 5\% & 1.002 / 8\% & \textbf{1.247 / 18\%} & 1.017 / 6\% & 1.006 / 5\% \\
 \midrule
-\textbf{1KG AFR} & Pop Acc $\uparrow$ & 87.8\% & 85.3\% & 97.6\% & \textbf{97.9\%} & 94.6\% & 94.1\% & \textbf{99.2\%} & 92.1\% \\
-{\small(7 pops, $N=661$)} & Median km $\downarrow$ & 653 & 831 & 753 & 669 & 628 & 645 & 1,777 & \textbf{589} \\
+\textbf{1KG AFR} & Pop Acc $\uparrow$ & 87.8\% & 85.3\% & 97.3\% & \textbf{97.6\%} & 97.5\% & 94.6\% & 94.1\% & \textbf{99.2\%} & 92.1\% & --- \\
+{\scriptsize(7/7, $N=631$)} & Median km $\downarrow$ & 653 & 831 & \textbf{515} & 569 & 554 & 628 & 645 & 1,777 & 589 & --- \\
 \midrule
-\textbf{HGDP Eurasia} & Pop Acc / F1 $\uparrow$ & 81.9 / 70.2\% & 68.0 / 55.3\% & \textbf{87.3 / 83.3\%} & 86.3 / 82.6\% & 87.0 / 82.7\% & 86.3 / 79.9\% & 85.1 / 80.0\% & 75.0 / 61.8\% \\
-{\small(38 pops, $N=685$)} & $\lambda_{\text{GC}}$ / MR FPR & 1.025 / 4.8\% & 1.421 / 100\% & 1.092 / \textbf{4.5\%} & \textbf{1.030 / 4.5\%} & 1.058 / 4.8\% & 1.056 / 4.8\% & 1.135 / 21.1\% & 1.044 / 0.0\% \\
+\textbf{HGDP Eurasia} & Pop Acc / F1 $\uparrow$ & 81.9 / 70.2 & 68.0 / 55.3 & 84.2 / 78.3 & \textbf{88.3 / 83.8} & 87.7 / 83.1 & 87.0 / 82.7 & 86.3 / 79.9 & 85.1 / 80.0 & 75.0 / 61.8 & 91.1 / 93.9 \\
+{\scriptsize(38/36, $N=685$)} & km (Site-HO) $\downarrow$ & \textbf{395} (805) & 759 (1,134) & 427 (1,467) & 443 (1,051) & 427 (1,306) & 446 (1,117) & 450 (\textbf{727}) & 602 (1,709) & 466 (1,098) & 793 (841) \\
+ & $\lambda_{\text{GC}}$ / MR FPR & 1.025 / 5\% & \textbf{1.421 / 82\%} & 1.038 / 6\% & 1.044 / 2\% & 1.032 / 3\% & 1.058 / 6\% & 1.056 / 6\% & \textbf{1.135 / 18\%} & 1.044 / 2\% & 1.029 / 3\% \\
 \midrule
-\textbf{1KG Global} & Pop Acc $\uparrow$ & 81.0\% & 74.0\% & \textbf{88.7\%} & 87.1\% & 88.3\% & 87.9\% & \textbf{94.1\%} & 72.5\% \\
-{\small(26 pops, $N=2{,}496$)} & Median km $\downarrow$ & 1,206 & 1,726 & \textbf{915} & 1,244 & 1,297 & 1,375 & 1,108 & 1,234 \\
+\textbf{1KG Global} & Pop Acc $\uparrow$ & 81.0\% & 74.0\% & \textbf{88.7\%} & 83.6\% & 88.3\% & 88.3\% & 87.9\% & \textbf{94.1\%} & 72.5\% & --- \\
+{\scriptsize(26/26, $N=2{,}496$)} & km (Site-HO) $\downarrow$ & 1,206 (2,287) & 1,726 (2,792) & \textbf{915} (2,694) & 1,259 (2,599) & 1,048 (2,790) & 1,297 (2,292) & 1,375 (2,428) & 1,108 (2,892) & 1,234 (\textbf{1,982}) & --- \\
 \midrule
-\textbf{HGDP Global} & Pop Acc / F1 $\uparrow$ & 80.7 / 68.1\% & 48.8 / 32.4\% & 85.0 / 74.7\% & \textbf{86.7 / 76.6\%} & 83.5 / 73.2\% & 81.0 / 69.5\% & 85.8 / 77.3\% & 71.9 / 55.4\% \\
-{\small(47 pops, $N=768$)} & Median km $\downarrow$ & 477 & 1,974 & 560 & \textbf{492}$^\ddagger$ & 559 & 686 & 606 & 549 \\
+\textbf{HGDP Global} & Pop Acc / F1 $\uparrow$ & 80.7 / 68.1 & 48.8 / 32.4 & 85.4 / 75.8 & 84.9 / 74.0 & \textbf{86.5 / 76.9} & 83.5 / 73.2 & 81.0 / 69.5 & 85.8 / \textbf{77.3} & 71.9 / 55.4 & --- \\
+{\scriptsize(47/45, $N=768$)} & km (Site-HO) $\downarrow$ & 477 (1,023) & 1,974 (2,166) & 458 (1,336) & 478 (918) & \textbf{448} (1,282) & 559 (849) & 686 (1,014) & 606 (2,125) & 549 (881) & --- \\
 \bottomrule
-\multicolumn{10}{l}{\footnotesize $^\dagger$\texttt{HSK-$k=40$} reaches $91.1\%$ in \texttt{1KG EUR}. \quad $^\ddagger$At \texttt{min\_hap\_count}=25, \texttt{HSK-0.10cM} achieves \textbf{459 km} median error (lowest of all methods).}
 \end{tabular}%
 }
 \end{table}
 
-Table~\ref{tab:exp6} and Figure~\ref{fig:exp6} summarize the 22-autosome benchmark across 3,264 unrelated 1000G and HGDP individuals:
+\begin{table}[tbp]
+\centering
+\caption{Strict 5-fold out-of-sample projection transfer (\texttt{HSKProjector} vs.\ exact training-fold \texttt{Common-SNP PCA}, zero test leakage).}
+\label{tab:oos}
+\resizebox{0.82\textwidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+Panel & Common-SNP PCA (OOS) & HSK-$k=20$ ($\ge 0.5\%$, OOS) & HSK-0.10cM ($\ge 0.5\%$, OOS) \\
+\midrule
+1KG EUR ($N=514$) & \textbf{68.9\%} / \textbf{1,598\,km} & 52.1\% / 1,827\,km & 56.2\% / 1,763\,km \\
+1KG EAS ($N=501$) & \textbf{78.6\%} / \textbf{663\,km} & 65.9\% / 1,032\,km & 71.9\% / 792\,km \\
+1KG AFR ($N=631$) & \textbf{80.3\%} / \textbf{1,127\,km} & 61.2\% / 1,476\,km & 74.3\% / 1,219\,km \\
+1KG Global 26 ($N=2{,}496$) & \textbf{73.0\%} / \textbf{1,367\,km} & 70.1\% / 1,374\,km & 68.0\% / 1,476\,km \\
+HGDP Eurasia ($N=685$) & \textbf{51.4\%} / \textbf{610\,km} & 45.7\% / 921\,km & 44.5\% / 816\,km \\
+HGDP Global ($N=768$) & \textbf{50.8\%} / \textbf{646\,km} & 43.6\% / 947\,km & 46.2\% / 827\,km \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Tables~\ref{tab:exp6}--\ref{tab:oos} and Figure~\ref{fig:exp6} establish four key real-data results:
 \begin{enumerate}
-    \item \textbf{Within-continent and Eurasian leadership with preserved geography:} \texttt{HSK} outperforms \texttt{Common-SNP PCA}, \texttt{30$\times$ Rare-SNP PCA}, \texttt{PBWT-IBD}, and both \texttt{hapla-PCA} variants on \texttt{1KG-EUR} ($91.1\%$, lowest error $899\text{ km}$), \texttt{1KG-EAS} ($93.4\%$, lowest error $284\text{ km}$), \texttt{1KG-AFR} ($97.9\%$, where \texttt{HSK-0.20cM} completely fixes the hotspot-driven geographic distortion of fixed \texttt{HSK-$k=40$}: $669\text{ km}$ vs.\ $1{,}960\text{ km}$), and 38-population \texttt{HGDP-Eurasia} ($87.3\%$, $\text{Macro-F1} = 83.3\%$, $+13.1$ points over SNP PCA).
-    \item \textbf{Haplotype allele-frequency regularization ($\ge 0.5\%$) unlocks multi-continental global cohorts (Panel D):} Retaining raw doubletons (\texttt{min\_hap\_count}=2) across five continents causes isolate/cryptic-pair leverage spikes (dropping \texttt{1KG-Global} \texttt{HSK-$k=20$} to $75.7\%$, mirroring \texttt{30$\times$ Rare-SNP PCA}'s drop to $74.0\%$ on 1KG and $48.8\%$ on HGDP). Applying a universal $\ge 0.5\%$ haplotype allele-frequency floor lifts \texttt{1KG-Global-26} \texttt{HSK-$k=20$} by $+13.0$ points ($75.7\% \to 88.7\%$) with the \textbf{lowest global geographic error of any method ($915\text{ km}$)}, and lifts \texttt{HGDP-Global} \texttt{HSK-0.10cM} to \textbf{86.7\% accuracy across 47 populations} (highest of all methods) and $492\text{ km}$ ($459\text{ km}$ at \texttt{min\_count}=25).
-    \item \textbf{Sharing kernels (\texttt{hapla-HSM}) vs.\ spectral haplotype kernels (\texttt{HSK}, \texttt{hapla-PCA}) in GWAS/MR (Panels C, E):} Although \texttt{hapla-HSM} achieves high discrete cluster accuracy ($94.1\%$ on \texttt{1KG-Global}, $99.2\%$ on \texttt{1KG-AFR}), its sharing profiles heavily weight bottlenecked isolates---distorting continuous geography ($2{,}054\text{ km}$ in EUR, $1{,}777\text{ km}$ in AFR) and inflating GWAS/MR ($\lambda_{\text{GC}} = 1.247$, $21.7\%$ MR FPR in \texttt{1KG-EAS}; $\lambda_{\text{GC}} = 1.135$, $21.1\%$ MR FPR in \texttt{HGDP-Eurasia}). Similarly, \texttt{30$\times$ Rare-SNP PCA} suffers $100\%$ MR FPR on \texttt{HGDP-Eurasia}. By contrast, \texttt{HSK-$k=20$} and \texttt{HSK-cM} simultaneously achieve top fine-scale accuracy, lowest geographic error, and near-nominal GWAS/MR calibration ($\lambda_{\text{GC}} \approx 1.00$, MR FPR $0\text{--}4.5\%$).
+    \item \textbf{Fixed, unmixed \texttt{HSK} leads across continents and globally:} Without tuning per metric, \texttt{HSK-0.10/0.20cM ($p \ge 0.5\%$)} and \texttt{HSK-$k=20$ ($p \ge 0.5\%$)} outperform \texttt{Common-SNP PCA}, \texttt{Thinned Rare-SNP PCA (30x)}, and \texttt{PBWT-IBD}, and match or exceed \texttt{hapla-PCA}: \texttt{1KG-EUR} $89.5\%$/$932\text{ km}$ and $88.7\%$/$890\text{ km}$ (lowest error overall); \texttt{1KG-AFR} $97.6\%$/$569\text{ km}$ ($515\text{ km}$ for \texttt{HSK-$k=20$}); \texttt{HGDP-Eurasia} $88.3\%$ ($\text{Macro-F1}=83.8\%$, highest overall); \texttt{1KG-Global-26} $88.7\%$ ($915\text{ km}$, lowest global error); and \texttt{HGDP-Global} $86.5\%$ ($448\text{ km}$, highest accuracy and lowest within-sample error overall). Equal-window \texttt{HSK-0.10cM} closely matches allele-weighted \texttt{HSK-0.10cM} while achieving \textbf{848\,km} held-out-site error on \texttt{HGDP-Global} (matching \texttt{hapla-PCA} $849\text{ km}$ and beating \texttt{Common-SNP PCA} $1{,}023\text{ km}$).
+    \item \textbf{Reproducible allele-count regularization (Panel D):} Sweeping \texttt{min\_hap\_count} $\in \{2,5,10,25\}$ confirms why pruning doubletons eliminates isolate leverage noise on multi-continental cohorts (\texttt{1KG-Global} \texttt{HSK-$k=20$}: $1{,}724 \to 915\text{ km}$; \texttt{HGDP-Global} \texttt{HSK-0.10cM}: $78.6\% \to 87.0\%$ at $\texttt{mc}=10$, $405\text{ km}$ at $\texttt{mc}=25$).
+    \item \textbf{Smooth latitude calibration vs.\ sharing-kernel distortion (Panels C, E):} On real smooth latitude traits, \texttt{Common-SNP PCA} ($5\text{--}8\%$ FPR) and \texttt{HSK} ($2\text{--}7\%$ FPR) both match the \texttt{Oracle Coords} control ($3\text{--}7\%$), whereas \texttt{hapla-HSM} severely distorts continuous geography ($2{,}054\text{ km}$ EUR; $1{,}777\text{ km}$ AFR; $2{,}125\text{ km}$ held-out-site HGDP Global) and inflates GWAS/MR ($\lambda_{\text{GC}} = 1.247$ / $18\%$ MR FPR in \texttt{1KG-EAS}; $\lambda_{\text{GC}} = 1.135$ / $18\%$ MR FPR in \texttt{HGDP-Eurasia}). \texttt{Thinned Rare-SNP PCA (30x)} fails severely on \texttt{HGDP-Eurasia} ($\lambda_{\text{GC}} = 1.421$, $82\%$ MR FPR).
+    \item \textbf{Transductive cohort adjustment vs.\ inductive OOS projection (Table~\ref{tab:oos}):} Under zero-leakage out-of-sample projection onto frozen training loadings, \texttt{Common-SNP PCA (OOS)} outperforms exact-match \texttt{HSK (OOS)} across all six panels (gap narrows on larger \texttt{1KG-Global}: $73.0\%$ vs.\ $70.1\%$). This reflects high-dimensional PCA spike shrinkage (Lee, Zou \& Wright, 2010) on $P \approx 240\text{k--}480\text{k}$ sparse features at modest training $N$ plus out-of-vocabulary recombinant haplotypes in test individuals---confirming that exact-match \texttt{HSK} is suited to \emph{joint cohort adjustment} rather than unregularized small-reference projection.
 \end{enumerate}
 
-\subsection{Biobank-Scale Matrix-Free Exactness and Linear \texorpdfstring{$O(N^{1.03})$}{O(N\^{}1.03)} Scaling (Experiment 4)}
+\subsection{Biobank-Scale Matrix-Free Exactness, Linear \texorpdfstring{$O(N^{1.04})$}{O(N\^{}1.04)} Scaling \& Whole-Process RSS (Experiment 4)}
 
 \begin{figure}[tbp]
     \centering
     \includegraphics[width=0.96\textwidth]{../results/exp4_scalability.png}
-    \caption{\textbf{Experiment 4: Matrix-free sparse \texttt{HSK-SVD} exactness and biobank scalability.} (A) Empirical runtime scaling $O(N^{1.03})$ up to $N = 50{,}000$ diploids (20,000 common SNPs, $k=40$) vs.\ $O(N^3)$ dense Gram eigendecomposition. (B) Sparse CSR memory ($368.6\text{ MB}$ at $N=50{,}000$) vs.\ dense $N \times N$ Gram memory ($19.1\text{ GB}$, $52\times$ reduction).}
+    \caption{\textbf{Experiment 4: Matrix-free sparse \texttt{HSK-SVD} exactness, runtime scaling, and whole-process peak RSS.} (A) Empirical runtime scaling $O(N^{1.04})$ up to $N = 50{,}000$ diploids (20,000 common SNPs, $k=40$) vs.\ $O(N^3)$ dense Gram eigendecomposition; 1000G \texttt{chr22} fidelity is $1.000000$ for Lanczos and $0.9891$ for \texttt{rSVD(6)}. (B) Sparse CSR storage ($369\text{ MB}$ at $N=50{,}000$) and whole-process peak RSS ($5.03\text{ GB}$, including the $1.91\text{ GB}$ mosaic input array and donor cache) vs.\ dense $N \times N$ Gram storage ($19.1\text{ GB}$).}
     \label{fig:exp4}
 \end{figure}
 
-On real 1000G \texttt{chr22} ($N=2{,}504$, 32,406 SNPs), matrix-free Lanczos \texttt{HSK-40} matches dense Gram eigendecomposition to subspace canonical correlation \textbf{1.000000} while running $6.4\times$ faster (1.29\,s vs.\ 8.30\,s). Scaling across realistic mosaic human cohorts from $N = 500$ to $N = 50{,}000$ diploids (Figure~\ref{fig:exp4}), matrix-free randomized \texttt{HSK-SVD} scales linearly at \textbf{$O(N^{1.03})$}, processing $N = 50{,}000$ diploids (100,000 haplotypes) in \textbf{23.38\,s} and \textbf{368.6\,MB} RAM ($52\times$ less memory than the 19.1\,GB dense Gram matrix).
+On real 1000G \texttt{chr22} ($N=2{,}504$, 32,406 SNPs), matrix-free \textbf{Lanczos} \texttt{HSK-40} matches dense Gram eigendecomposition to subspace canonical correlation \textbf{1.000000} (identical 26-pop accuracy $0.5120$) while running $4.0\times$ faster (1.32\,s vs.\ 5.25\,s); 6-iteration \texttt{rSVD} runs in 2.20\,s with subspace correlation $0.9891$. Scaling mosaic cohorts from $N = 500$ to $N = 50{,}000$ diploids in isolated child processes (Figure~\ref{fig:exp4}), matrix-free \texttt{rSVD} scales linearly at \textbf{$O(N^{1.04})$}, completing $N = 50{,}000$ in \textbf{17.43\,s}. At $N = 50{,}000$, sparse CSR $\Phi$ storage is \textbf{368.6\,MB} ($52\times$ below the 19.1\,GB dense Gram matrix), and whole-process peak RSS (including the 1.91\,GB input array, donor cache, and SciPy buffers) is \textbf{5.03\,GB} ($5{,}151\text{ MB}$)---still nearly $4\times$ below the dense Gram alone.
 
 \section{Discussion}
 
-Formalizing phased diploid genomes via structured haplotype spectrum kernels unifies single-marker SNP PCA ($k=1$), haplotype-block clustering, and time-truncated genealogical relatedness on a single continuum parameterized by local window span ($k$ or $\Delta\text{cM}$) and haplotype allele-frequency regularization ($p_{\min}$).
+Formalizing phased diploid genomes via structured haplotype spectrum kernels unifies single-marker SNP PCA ($k=1$), regional haplotype GRMs (\texttt{SNHap-RHM}; Oppong et al., 2022), haplotype clustering (\texttt{hapla}; Meisner, Benros \& Rasmussen, 2025), and time-truncated genealogical relatedness (\texttt{eGRM}; Fan, Mancuso \& Chiang, 2022) on a single continuum parameterized by window span ($k$ or $\Delta\text{cM}$), window weighting, and haplotype frequency regularization ($p_{\min}$).
 
 \paragraph{Practical Guidelines for Genetic Epidemiologists.}
-(1) Prefer \textbf{genetic-map windowing (\texttt{0.10--0.20\,cM})} when a recombination map is available (or $k=20$ common SNPs otherwise) to equalize coalescent timescale across hotspots and coldspots.
-(2) Apply a \textbf{$\ge 0.5\%$ haplotype frequency floor} on multi-continental cohorts to prevent rare-lineage leverage spikes.
-(3) Use \textbf{linear spectral PCs of structured kernels (\texttt{HSK} or \texttt{hapla-PCA})} rather than non-linear embeddings (\texttt{UMAP}/\texttt{Autoencoder}) or raw sharing profiles (\texttt{HSM}) as GWAS/MR regression covariates.
+(1) Prefer \textbf{genetic-map windowing (\texttt{0.10--0.20\,cM})} with a universal \textbf{$\ge 0.5\%$ haplotype frequency floor} for joint cohort adjustment; equal-window weighting (\texttt{equal-wt}) is an effective alternative when cross-site geographic interpolation is prioritized ($848\text{ km}$ held-out-site error on \texttt{HGDP-Global}).
+(2) Use exact-match \texttt{HSK} for \textbf{joint transductive cohort adjustment} (the standard GWAS/MR workflow), whereas small-reference inductive projection favors \texttt{Common-SNP PCA} or shrinkage-corrected models due to high-dimensional PCA shrinkage and out-of-vocabulary haplotypes.
+(3) Prefer \textbf{linear spectral PCs of structured haplotype kernels (\texttt{HSK} or \texttt{hapla-PCA})} over tested non-linear SNP embeddings or heavy-tailed sharing profiles (\texttt{hapla-HSM}) as linear GWAS/MR covariates.
 
 \paragraph{Limitations and Future Work.}
-\texttt{HSK} assumes phased input---now routine in imputed biobanks (TOPMed, UK Biobank, All of Us)---and our current window encoder is pure Python/NumPy (a Cython/C extension would bring multi-chromosome runtime on par with compiled \texttt{hapla}). Future work includes evaluating \texttt{HSK-cM} on real UK Biobank regional traits (comparing population vs.\ within-sibship GWAS/MR) and extending sparse structured-interval kernels to long-read structural and copy-number variants.
+\texttt{HSK} requires phased haplotypes---now standard across imputed biobanks (TOPMed, UK Biobank, All of Us)---and porting our pure-Python/NumPy window encoder to Cython/C would bring multi-chromosome runtime ($48\text{--}80\text{ s}$ at $N=2{,}496$) in line with compiled \texttt{hapla} ($7\text{--}10\text{ s}$). Our real-data GWAS/MR analyses rely on simulated latitude-confounded traits rather than measured complex phenotypes; testing \texttt{HSK-cM} on real UK Biobank traits against within-sibship benchmarks is a direct next step. Our negative findings on non-linear embeddings apply specifically to the tested configurations used as linear covariates. Finally, combining \texttt{HSKProjector} with analytical spike-shrinkage correction (Lee, Zou \& Wright, 2010) or soft mismatch matching could close the inductive out-of-sample projection gap.
 
 \section*{References}
 \small
 \begin{list}{}{\leftmargin=1.5em \itemindent=-1.5em \itemsep=2pt \parsep=0pt}
 \item Bergstr\"om, A., et al.\ (2020). Insights into human genetic variation and population history from 929 diverse genomes. \emph{Science}, 367(6484), eaay5012.
+\item Burgess, S., Dudbridge, F., \& Thompson, S.\ G.\ (2016). Combining information on multiple instrumental variables in Mendelian randomization: comparison of allele score and summarized data methods. \emph{Statistics in Medicine}, 35(11), 1880--1906.
 \item Byrska-Bishop, M., et al.\ (2022). High-coverage whole-genome sequencing of the expanded 1000 Genomes Project cohort including 602 trios. \emph{Cell}, 185(18), 3426--3440.
 \item Diaz-Papkovich, A., Anderson-Trocm\'e, L., Ben-Eghan, C., \& Gravel, S.\ (2019). UMAP reveals cryptic population structure and phenotype heterogeneity in large genomic cohorts. \emph{PLOS Genetics}, 15(11), e1008432.
 \item Durbin, R.\ (2014). Efficient haplotype matching and storage using the positional Burrows--Wheeler transform (PBWT). \emph{Bioinformatics}, 30(9), 1266--1272.
@@ -247,8 +291,10 @@ Formalizing phased diploid genomes via structured haplotype spectrum kernels uni
 \item Haussler, D.\ (1999). Convolution kernels on discrete structures. \emph{Technical Report UCS-CRL-99-10}, UC Santa Cruz.
 \item Landwehr, N., \& Mielik\"ainen, T.\ (2008). Probabilistic logic learning from haplotype data. In \emph{Probabilistic Inductive Logic Programming} (pp.\ 263--286). Springer.
 \item Lawson, D.\ J., Hellenthal, G., Myers, S., \& Falush, D.\ (2012). Inference of population structure using dense haplotype data. \emph{PLOS Genetics}, 8(1), e1002453.
+\item Lee, S., Zou, F., \& Wright, F.\ A.\ (2010). Convergence and prediction of principal component scores in high-dimensional settings. \emph{Annals of Statistics}, 38(6), 3605--3629.
 \item Meisner, J., \& Albrechtsen, A.\ (2022). Haplotype and population structure inference using neural networks in whole-genome sequencing data (\texttt{HaploNet}). \emph{Genome Research}, 32(8), 1542--1552.
-\item Meisner, J., et al.\ (2024). Scalable haplotype clustering and population structure inference (\texttt{hapla}). \emph{Genome Research / bioRxiv}.
+\item Meisner, J., Benros, M.\ E., \& Rasmussen, S.\ (2025). Leveraging haplotype information in heritability estimation and polygenic prediction (\texttt{hapla}). \emph{Nature Communications}, 16, 1791.
+\item Oppong, R.\ F., Boutin, T., Campbell, A., McIntosh, A.\ M., Porteous, D., Hayward, C., Haley, C.\ S., Navarro, P., \& Knott, S.\ (2022). SNP and Haplotype Regional Heritability Mapping (\texttt{SNHap-RHM}): Joint mapping of common and rare variation affecting complex traits. \emph{Frontiers in Genetics}, 12, 791712.
 \item Popescu, A.\ A., Harper, A.\ L., Trick, M., Bancroft, I., \& Huber, K.\ T.\ (2014). A novel and fast approach for population structure inference using kernel-PCA and optimization (\texttt{PSIKO}). \emph{Genetics}, 198(4), 1421--1431.
 \item Qin, X., Chiang, C.\ W.\ K., \& Gaggiotti, O.\ E.\ (2022). Deciphering signatures of natural selection via local ancestry and kernel local Fisher discriminant analysis (\texttt{KLFDAPC}). \emph{Briefings in Bioinformatics}, 23(4), bbac222.
 \item Zaidi, A.\ A., \& Mathieson, I.\ (2020). Demographic history mediates the effect of stratification on polygenic scores. \emph{eLife}, 9, e61548.

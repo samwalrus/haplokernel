@@ -404,12 +404,33 @@ def build_haplotype_spectrum_sparse_from_windows(
     windows_per_chrom: list[list[tuple[int, int]]],
     standardize: bool = True,
     min_hap_count: int = 2,
+    min_hap_freq: float | None = None,
+    window_weighting: str = "allele_count",
 ) -> Tuple[sparse.csr_matrix, np.ndarray]:
-    """Build matrix-free scaled sparse haplotype feature matrix across arbitrary multi-chrom windows."""
+    """Build matrix-free scaled sparse haplotype feature matrix across arbitrary multi-chrom windows.
+
+    Parameters
+    ----------
+    min_hap_count : int
+        Minimum copy count across 2*N haplotypes.
+    min_hap_freq : float | None
+        Optional frequency floor (e.g. 0.005 = 0.5%); effective minimum count is
+        max(min_hap_count, ceil(min_hap_freq * 2 * N)).
+    window_weighting : {'allele_count', 'equal'}
+        'allele_count' (default) scales globally by 1/sqrt(P_total) (weighted mean of
+        regional Oppong et al. 2022 block GRMs proportional to retained allele count h_w).
+        'equal' scales each window w by 1/sqrt(W_active * h_w) so every genomic window
+        contributes equal weight regardless of local haplotype diversity.
+    """
     n_ind = hap_list[0].shape[0]
+    eff_min_count = int(min_hap_count)
+    if min_hap_freq is not None and min_hap_freq > 0.0:
+        eff_min_count = max(eff_min_count, int(np.ceil(min_hap_freq * 2.0 * n_ind)))
+
     rows_list = []
     cols_list = []
     vals_list = []
+    win_allele_counts: list[int] = []
     col_offset = 0
 
     for H_chr, win_list in zip(hap_list, windows_per_chrom):
@@ -418,7 +439,7 @@ def build_haplotype_spectrum_sparse_from_windows(
         for lo, hi in win_list:
             codes = _encode_window_haplotypes(H_flat[:, lo:hi])
             uniq, inv, counts = np.unique(codes, return_inverse=True, return_counts=True)
-            keep_mask = (counts >= min_hap_count) & (counts < 2 * n_ind)
+            keep_mask = (counts >= eff_min_count) & (counts < 2 * n_ind)
             if not np.any(keep_mask):
                 continue
 
@@ -441,6 +462,7 @@ def build_haplotype_spectrum_sparse_from_windows(
                 cols_list.append((h1[v1] + col_offset).astype(np.int32))
                 vals_list.append(np.ones(int(np.sum(v1)), dtype=np.float32))
 
+            win_allele_counts.append(n_kept)
             col_offset += n_kept
 
     if col_offset == 0:
@@ -456,10 +478,23 @@ def build_haplotype_spectrum_sparse_from_windows(
     mu = 2.0 * p
 
     if standardize:
-        inv_sd = (1.0 / np.sqrt(np.maximum(2.0 * p * (1.0 - p), 1e-12))) / np.sqrt(col_offset)
+        base_scale = 1.0 / np.sqrt(np.maximum(2.0 * p * (1.0 - p), 1e-12))
     else:
-        inv_sd = np.full_like(p, 1.0 / np.sqrt(col_offset))
+        base_scale = np.ones_like(p)
 
+    if window_weighting == "allele_count":
+        win_factor = np.full(col_offset, 1.0 / np.sqrt(col_offset), dtype=np.float64)
+    elif window_weighting == "equal":
+        n_win_active = len(win_allele_counts)
+        parts = [
+            np.full(h_w, 1.0 / np.sqrt(n_win_active * h_w), dtype=np.float64)
+            for h_w in win_allele_counts
+        ]
+        win_factor = np.concatenate(parts)
+    else:
+        raise ValueError(f"Unknown window_weighting: {window_weighting}")
+
+    inv_sd = base_scale * win_factor
     Phi_scaled = Phi.multiply(inv_sd.astype(np.float32)[None, :]).tocsr()
     m_scaled = (mu * inv_sd).astype(np.float64)
     return Phi_scaled, m_scaled
@@ -475,12 +510,14 @@ def haplotype_spectrum_svd_multichrom(
     step_cm: float | None = None,
     standardize: bool = True,
     min_hap_count: int = 2,
+    min_hap_freq: float | None = None,
+    window_weighting: str = "allele_count",
     solver: str = "lanczos",
     n_iter: int = 4,
     oversample: int = 12,
     seed: int = 42,
 ) -> Tuple[np.ndarray, int]:
-    """Matrix-free multi-chromosome HSK-SVD supporting BOTH fixed SNP windows and genetic-map (cM) windows."""
+    """Matrix-free multi-chromosome HSK-SVD supporting fixed SNP and genetic-map (cM) windows."""
     from scipy.sparse.linalg import LinearOperator, svds
 
     windows_per_chrom: list[list[tuple[int, int]]] = []
@@ -492,7 +529,7 @@ def haplotype_spectrum_svd_multichrom(
                 build_genetic_map_windows(cm_pos, window_cm=window_cm, step_cm=step_cm)
             )
     elif window_size is not None:
-        st_step = stride if stride is not None else max(1, window_size // 2)
+        st_step = stride if stride is not None else window_size
         for H_chr in hap_list:
             m_chr = H_chr.shape[2]
             windows_per_chrom.append(
@@ -502,7 +539,12 @@ def haplotype_spectrum_svd_multichrom(
         raise ValueError("Specify either window_size or window_cm.")
 
     Phi_s, m = build_haplotype_spectrum_sparse_from_windows(
-        hap_list, windows_per_chrom, standardize=standardize, min_hap_count=min_hap_count
+        hap_list,
+        windows_per_chrom,
+        standardize=standardize,
+        min_hap_count=min_hap_count,
+        min_hap_freq=min_hap_freq,
+        window_weighting=window_weighting,
     )
     n_ind, n_feat = Phi_s.shape
 
@@ -546,6 +588,194 @@ def haplotype_spectrum_svd_multichrom(
         return pcs, n_feat
 
     raise ValueError(f"Unknown solver: {solver}")
+
+
+class HSKProjector:
+    """Out-of-sample HSK-SVD projector: fit haplotype dictionary & loadings strictly on
+    training individuals, then project held-out test individuals with zero data leakage.
+    """
+
+    def __init__(
+        self,
+        n_components: int = 10,
+        window_size: int | None = None,
+        stride: int | None = None,
+        window_cm: float | None = None,
+        step_cm: float | None = None,
+        standardize: bool = True,
+        min_hap_count: int = 2,
+        min_hap_freq: float | None = None,
+        window_weighting: str = "allele_count",
+        n_iter: int = 6,
+        seed: int = 42,
+    ) -> None:
+        self.n_components = n_components
+        self.window_size = window_size
+        self.stride = stride
+        self.window_cm = window_cm
+        self.step_cm = step_cm
+        self.standardize = standardize
+        self.min_hap_count = min_hap_count
+        self.min_hap_freq = min_hap_freq
+        self.window_weighting = window_weighting
+        self.n_iter = n_iter
+        self.seed = seed
+        self.windows_per_chrom_: list[list[tuple[int, int]]] = []
+        self.vocab_per_window_: list[tuple[int, int, int, np.ndarray, int]] = []
+        self.inv_sd_: np.ndarray | None = None
+        self.m_scaled_: np.ndarray | None = None
+        self.V_loadings_: np.ndarray | None = None
+        self.n_features_: int = 0
+
+    def _encode_window_key(self, W_haps: np.ndarray) -> np.ndarray:
+        """Deterministic sortable key per haplotype window (uint64 for k<=63, bytes for k>63)."""
+        _, k = W_haps.shape
+        if k <= 63:
+            weights = 1 << np.arange(k, dtype=np.uint64)
+            return W_haps.astype(np.uint64) @ weights
+        packed = np.packbits(W_haps, axis=1)
+        return np.ascontiguousarray(packed).view(np.dtype((np.void, packed.shape[1]))).ravel()
+
+    def fit_transform(
+        self,
+        hap_list: list[np.ndarray],
+        cm_pos_list: list[np.ndarray] | None = None,
+    ) -> np.ndarray:
+        n_ind = hap_list[0].shape[0]
+        eff_min = int(self.min_hap_count)
+        if self.min_hap_freq is not None and self.min_hap_freq > 0.0:
+            eff_min = max(eff_min, int(np.ceil(self.min_hap_freq * 2.0 * n_ind)))
+
+        self.windows_per_chrom_ = []
+        if self.window_cm is not None:
+            assert cm_pos_list is not None
+            for cm_pos in cm_pos_list:
+                self.windows_per_chrom_.append(
+                    build_genetic_map_windows(cm_pos, window_cm=self.window_cm, step_cm=self.step_cm)
+                )
+        else:
+            assert self.window_size is not None
+            st = self.stride if self.stride is not None else self.window_size
+            for H_chr in hap_list:
+                m_c = H_chr.shape[2]
+                self.windows_per_chrom_.append(
+                    [(lo, lo + self.window_size) for lo in range(0, m_c - self.window_size + 1, st)]
+                )
+
+        rows_l, cols_l, vals_l = [], [], []
+        self.vocab_per_window_ = []
+        win_allele_counts = []
+        col_offset = 0
+
+        for c_idx, (H_chr, w_list) in enumerate(zip(hap_list, self.windows_per_chrom_)):
+            H_flat = H_chr.reshape(2 * n_ind, H_chr.shape[2])
+            for lo, hi in w_list:
+                keys = self._encode_window_key(H_flat[:, lo:hi])
+                uniq, inv, counts = np.unique(keys, return_inverse=True, return_counts=True)
+                keep = (counts >= eff_min) & (counts < 2 * n_ind)
+                if not np.any(keep):
+                    continue
+                kept_keys = uniq[keep]  # already sorted by np.unique!
+                n_kept = int(kept_keys.size)
+                remap = np.full(uniq.size, -1, dtype=np.int32)
+                remap[keep] = np.arange(n_kept, dtype=np.int32)
+
+                mapped = remap[inv].reshape(n_ind, 2)
+                for col_h in (0, 1):
+                    v = mapped[:, col_h] >= 0
+                    if np.any(v):
+                        rows_l.append(np.flatnonzero(v).astype(np.int32))
+                        cols_l.append((mapped[v, col_h] + col_offset).astype(np.int32))
+                        vals_l.append(np.ones(int(np.sum(v)), dtype=np.float32))
+
+                self.vocab_per_window_.append((c_idx, lo, hi, kept_keys, col_offset))
+                win_allele_counts.append(n_kept)
+                col_offset += n_kept
+
+        self.n_features_ = col_offset
+        Phi = sparse.csr_matrix(
+            (np.concatenate(vals_l), (np.concatenate(rows_l), np.concatenate(cols_l))),
+            shape=(n_ind, col_offset),
+            dtype=np.float32,
+        )
+        counts_col = np.asarray(Phi.sum(axis=0), dtype=np.float64).ravel()
+        p = counts_col / (2.0 * n_ind)
+        mu = 2.0 * p
+
+        base_scale = (1.0 / np.sqrt(np.maximum(2.0 * p * (1.0 - p), 1e-12))) if self.standardize else np.ones_like(p)
+        if self.window_weighting == "equal":
+            n_wa = len(win_allele_counts)
+            wf = np.concatenate([np.full(hw, 1.0 / np.sqrt(n_wa * hw)) for hw in win_allele_counts])
+        else:
+            wf = np.full(col_offset, 1.0 / np.sqrt(col_offset))
+
+        self.inv_sd_ = base_scale * wf
+        self.m_scaled_ = mu * self.inv_sd_
+        Phi_s = Phi.multiply(self.inv_sd_.astype(np.float32)[None, :]).tocsr()
+
+        # Randomized SVD recovering BOTH left scores U*S and right loadings V!
+        m = self.m_scaled_
+        def matmat(V: np.ndarray) -> np.ndarray:
+            return (Phi_s @ V) - (m @ V)[None, :]
+        def rmatmat(U: np.ndarray) -> np.ndarray:
+            return (Phi_s.T @ U) - np.outer(m, U.sum(axis=0))
+
+        rng = np.random.default_rng(self.seed)
+        k_sub = min(self.n_components + 12, n_ind - 1, col_offset - 1)
+        Omega = rng.standard_normal((col_offset, k_sub))
+        Q, _ = np.linalg.qr(matmat(Omega), mode="reduced")
+        for _ in range(self.n_iter):
+            Q_w, _ = np.linalg.qr(rmatmat(Q), mode="reduced")
+            Q, _ = np.linalg.qr(matmat(Q_w), mode="reduced")
+
+        B = rmatmat(Q).T  # (k_sub, P)
+        G_small = 0.5 * (B @ B.T + (B @ B.T).T)
+        eigvals, eigvecs = eigh(G_small)
+        order = np.argsort(eigvals)[::-1][: self.n_components]
+        svals = np.sqrt(np.maximum(eigvals[order], 1e-12))
+        U_top = Q @ eigvecs[:, order]
+        # Right singular vectors V = B^T @ eigvecs[:, order] / svals
+        self.V_loadings_ = (B.T @ eigvecs[:, order]) / svals[None, :]
+        pcs_train = U_top * svals[None, :]
+        return pcs_train
+
+    def transform(self, hap_list_new: list[np.ndarray]) -> np.ndarray:
+        """Project held-out individuals onto training haplotype loadings with zero test leakage."""
+        assert self.inv_sd_ is not None and self.m_scaled_ is not None and self.V_loadings_ is not None
+        n_new = hap_list_new[0].shape[0]
+        rows_l, cols_l, vals_l = [], [], []
+
+        for c_idx, lo, hi, kept_keys, col_offset in self.vocab_per_window_:
+            H_flat = hap_list_new[c_idx].reshape(2 * n_new, hap_list_new[c_idx].shape[2])
+            keys = self._encode_window_key(H_flat[:, lo:hi])
+            pos = np.searchsorted(kept_keys, keys)
+            valid = (pos < kept_keys.size)
+            valid_idx = np.flatnonzero(valid)
+            if valid_idx.size == 0:
+                continue
+            matched = kept_keys[pos[valid_idx]] == keys[valid_idx]
+            hit_haps = valid_idx[matched]
+            if hit_haps.size == 0:
+                continue
+            hit_cols = pos[hit_haps] + col_offset
+            hit_inds = (hit_haps >> 1).astype(np.int32)
+            rows_l.append(hit_inds)
+            cols_l.append(hit_cols.astype(np.int32))
+            vals_l.append(np.ones(hit_inds.size, dtype=np.float32))
+
+        if rows_l:
+            Phi_new = sparse.csr_matrix(
+                (np.concatenate(vals_l), (np.concatenate(rows_l), np.concatenate(cols_l))),
+                shape=(n_new, self.n_features_),
+                dtype=np.float32,
+            )
+        else:
+            Phi_new = sparse.csr_matrix((n_new, self.n_features_), dtype=np.float32)
+
+        Phi_s_new = Phi_new.multiply(self.inv_sd_.astype(np.float32)[None, :]).tocsr()
+        # Z_new @ V = Phi_s_new @ V - 1 (m^T V)
+        proj = (Phi_s_new @ self.V_loadings_) - (self.m_scaled_ @ self.V_loadings_)[None, :]
+        return proj
 
 
 def haplotype_spectrum_grm_multichrom(

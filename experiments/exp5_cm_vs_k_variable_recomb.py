@@ -129,7 +129,7 @@ def main() -> None:
     ratemap, bp_ref, cm_ref = make_msprime_ratemap_from_plink(bp_map, cm_map, start_bp=16e6, span_bp=25e6)
     print(f"Loaded real GRCh38 chr22 recombination map slice: 25 Mb = {cm_ref[-1]:.2f} cM (mean {cm_ref[-1]/25.0:.2f} cM/Mb)", flush=True)
 
-    seeds = [42, 101, 202]
+    seeds = [42, 101, 202, 303, 404, 505, 606, 707, 808, 909]
     n_comp = 10
     rows = []
 
@@ -166,21 +166,28 @@ def main() -> None:
             time.time() - t,
         )
 
-        # Fixed SNP-count HSK-k
+        # Fixed SNP-count HSK-k (consistent non-overlapping stride=k)
         for k in [10, 20, 40, 80]:
             t = time.time()
             pcs, _ = haplotype_spectrum_svd_multichrom(
-                [H_arr], n_components=n_comp, window_size=k, stride=max(1, k // 2), solver="lanczos"
+                [H_arr], n_components=n_comp, window_size=k, stride=k, solver="lanczos"
             )
             methods[f"HSK-k={k}"] = (pcs, time.time() - t)
 
-        # Genetic-map (cM) HSK-cM
+        # Genetic-map (cM) HSK-cM (non-overlapping step_cm=w_cm) + equal-window Oppong ablation
         for w_cm in [0.02, 0.05, 0.10, 0.20, 0.50]:
             t = time.time()
             pcs, _ = haplotype_spectrum_svd_multichrom(
-                [H_arr], n_components=n_comp, cm_pos_list=[cm_arr], window_cm=w_cm, solver="lanczos"
+                [H_arr], n_components=n_comp, cm_pos_list=[cm_arr], window_cm=w_cm, step_cm=w_cm, solver="lanczos"
             )
             methods[f"HSK-{w_cm:.2f}cM"] = (pcs, time.time() - t)
+
+        t = time.time()
+        pcs_eq, _ = haplotype_spectrum_svd_multichrom(
+            [H_arr], n_components=n_comp, cm_pos_list=[cm_arr], window_cm=0.20, step_cm=0.20,
+            window_weighting="equal", solver="lanczos"
+        )
+        methods["HSK-0.20cM (equal-wt)"] = (pcs_eq, time.time() - t)
 
         # Durbin (2014) PBWT-IBD sharing PCA
         for min_cm in [0.25, 0.50, 1.00]:
@@ -189,12 +196,14 @@ def main() -> None:
             pcs_ibd, _ = kernel_pca_from_gram(K_ibd, n_components=n_comp)
             methods[f"PBWT-IBD (>={min_cm:.2f}cM)"] = (pcs_ibd, time.time() - t)
 
+        methods["Oracle Coords"] = (cohort.coords, 0.0)
+
         for name, (cov, dt) in methods.items():
             s_m = evaluate_structure_recovery(cov, cohort.coords, cohort.deme_ids, seed=seed)
             g_m = evaluate_confounded_gwas(D_eval, mafs_eval, env_grad, cov, n_causal=20, seed=seed)
             mr_m = evaluate_confounded_mr(
                 D_eval, mafs_eval, cohort.deme_ids, env_grad, cov,
-                true_beta_xy=0.0, n_instruments=15, n_replicates=15, seed=seed + 100
+                true_beta_xy=0.0, n_instruments=15, n_replicates=50, seed=seed + 100
             )
             rows.append(
                 {
@@ -204,9 +213,14 @@ def main() -> None:
                     "spatial_r2": s_m["spatial_r2"],
                     "deme_knn_acc": s_m["deme_knn_acc"],
                     "grad_lambda_all": g_m["lambda_gc_all"],
+                    "grad_null_fpr_001": g_m["null_fpr_001"],
                     "grad_causal_power": g_m["causal_power_001"],
-                    "mr_null_abs_bias": mr_m["mr_gwas_abs_bias"],
-                    "mr_null_fpr05": mr_m["mr_gwas_fpr05"],
+                    "mr_n_valid": mr_m["mr_n_valid"],
+                    "mr_n_attempted": mr_m["mr_n_attempted"],
+                    "mr_score_mae": mr_m["mr_score_mae"],
+                    "mr_score_signed_bias": mr_m["mr_score_signed_bias"],
+                    "mr_score_fpr05": mr_m["mr_score_fpr05"],
+                    "mr_ivw_fpr05": mr_m["mr_ivw_fpr05"],
                 }
             )
         print(f"  Completed variable-recomb seed={seed} in {time.time() - t0:.1f}s", flush=True)
@@ -229,37 +243,50 @@ def main() -> None:
         "HSK-0.05cM",
         "HSK-0.10cM",
         "HSK-0.20cM",
+        "HSK-0.20cM (equal-wt)",
         "HSK-0.50cM",
         "PBWT-IBD (>=0.25cM)",
         "PBWT-IBD (>=0.50cM)",
         "PBWT-IBD (>=1.00cM)",
+        "Oracle Coords",
     ]
     sub = df_mean.set_index("method").reindex(order).reset_index()
-    print("\n=== EXP 5: VARIABLE RECOMBINATION MAP (Real GRCh38 chr22 Map, Mean over 3 Seeds) ===", flush=True)
-    print(sub[["method", "spatial_r2", "deme_knn_acc", "grad_lambda_all", "mr_null_abs_bias", "mr_null_fpr05", "runtime_s"]].to_string(index=False, float_format=lambda x: f"{x:.3f}"), flush=True)
+    print(f"\n=== EXP 5: VARIABLE RECOMBINATION MAP (Real GRCh38 chr22 Map, Mean over {len(seeds)} Seeds) ===", flush=True)
+    print(sub[["method", "spatial_r2", "deme_knn_acc", "grad_lambda_all", "grad_null_fpr_001", "mr_score_mae", "mr_score_fpr05", "mr_n_valid", "runtime_s"]].to_string(index=False, float_format=lambda x: f"{x:.3f}"), flush=True)
 
-    # Quick comparison plot
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.5, 5.2), dpi=150)
-    y_pos = np.arange(len(order))
+    # Paired 95% CI comparisons across all 10 seeds
+    from scipy import stats
+    piv_r2 = df_raw.pivot(index="seed", columns="method", values="spatial_r2")
+    for comp in ["HSK-k=40", "True ARG (T<=200)", "HSK-0.20cM (equal-wt)"]:
+        diff = piv_r2["HSK-0.20cM"] - piv_r2[comp]
+        m_d = float(diff.mean())
+        se_d = float(diff.std(ddof=1) / np.sqrt(len(diff)))
+        ci_half = float(stats.t.ppf(0.975, df=len(diff) - 1) * se_d)
+        print(f"  Paired ΔR² (HSK-0.20cM vs {comp:22s}): {m_d:+.4f} (95% CI [{m_d - ci_half:+.4f}, {m_d + ci_half:+.4f}], {(diff > 0).sum()}/{len(diff)} positive)", flush=True)
+
+    plot_order = [m for m in order if m != "Oracle Coords"]
+    sub_p = df_mean.set_index("method").reindex(plot_order).reset_index()
+    sub_std = df_std.set_index("method").reindex(plot_order).reset_index()
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.5, 5.6), dpi=150)
+    y_pos = np.arange(len(plot_order))
     colors = (
         ["#ff7f0e", "#2ca02c", "#d62728"]
         + ["#6baed6", "#3182bd", "#08519c", "#08306b"]
-        + ["#a1d99b", "#74c476", "#31a354", "#006d2c", "#00441b"]
+        + ["#a1d99b", "#74c476", "#31a354", "#006d2c", "#17becf", "#00441b"]
         + ["#bcbddc", "#807dba", "#54278f"]
     )
-    sub_std = df_std.set_index("method").reindex(order).reset_index()
-    ax1.barh(y_pos, sub["spatial_r2"], xerr=sub_std["spatial_r2"], color=colors, alpha=0.9, capsize=2)
+    ax1.barh(y_pos, sub_p["spatial_r2"], xerr=sub_std["spatial_r2"], color=colors, alpha=0.9, capsize=2)
     ax1.set_yticks(y_pos)
-    ax1.set_yticklabels(order, fontsize=8.5)
+    ax1.set_yticklabels(plot_order, fontsize=8.5)
     ax1.invert_yaxis()
     ax1.set_xlabel("Out-of-Sample Spatial R² ↑")
-    ax1.set_title("A. Spatial Recovery Under Variable Recombination\n(Fixed SNP k vs. Genetic-Map cM vs. PBWT-IBD)", fontsize=10, fontweight="bold")
+    ax1.set_title("A. Spatial Recovery Under Variable Recombination\n(10 Seeds, Real GRCh38 chr22 Map)", fontsize=10, fontweight="bold")
     ax1.grid(axis="x", alpha=0.25)
 
-    ax2.barh(y_pos, sub["grad_lambda_all"], xerr=sub_std["grad_lambda_all"], color=colors, alpha=0.9, capsize=2)
+    ax2.barh(y_pos, sub_p["grad_lambda_all"], xerr=sub_std["grad_lambda_all"], color=colors, alpha=0.9, capsize=2)
     ax2.axvline(1.0, color="black", ls="--", lw=1.2)
     ax2.set_yticks(y_pos)
-    ax2.set_yticklabels([""] * len(order))
+    ax2.set_yticklabels([""] * len(plot_order))
     ax2.invert_yaxis()
     ax2.set_xlabel("GWAS Genomic Inflation λ_GC (ideal = 1.0) ↓")
     ax2.set_title("B. Confounded GWAS Calibration\n(Real Human chr22 Hotspots & Coldspots)", fontsize=10, fontweight="bold")

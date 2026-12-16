@@ -1,18 +1,10 @@
-"""Experiment 6: Whole-Genome (All 22 Autosomes) 1000 Genomes + HGDP Benchmark.
+"""Experiment 6 (Revised): Single-Source-of-Truth Whole-Genome (All 22 Autosomes)
+1000 Genomes + HGDP Benchmark, Out-of-Sample Projection Transfer, Equal-Window Weighting,
+and Calibrated 100-Replicate Two-Sample MR.
 
-Direct head-to-head comparison across ALL 22 autosomes (GRCh38 SHAPEIT5-phased 30x WGS) of:
-  - Common-SNP PCA (array-density common SNPs)
-  - Rare-SNP PCA (30x WGS rare SNPs)
-  - HSK-k (fixed SNP windows, matrix-free SVD)
-  - HSK-cM (GRCh38 genetic-map cM windows, matrix-free SVD)
-  - hapla-PCA (Meisner et al. 2024, fixed & adaptive cM clustering)
-  - hapla-HSM (hapla haplotype-sharing kernel SVD, ChromoPainter-family baseline)
-  - PBWT-IBD (Durbin 2014 exact PBWT long-segment IBD-sharing PCA)
-
-Evaluated on:
-  1. Whole-genome 1000 Genomes (EUR, EAS, AFR, GLOBAL-26; N=2,500 unrelated)
-  2. Whole-genome HGDP (GLOBAL 47 pops N=780 + EURASIA continuous cline; exact spherical km error)
-  3. Whole-genome spatially confounded GWAS & two-sample MR on real EUR, EAS, and HGDP-EURASIA
+Generates all tables (`exp6_wholegenome_1kg_hgdp.csv`, `exp6_global_mincount_ablation.csv`,
+`exp6_oos_transfer.csv`) and Figure 4 (`exp6_wholegenome_1kg_hgdp.png`) directly from fixed,
+unmixed parameter settings.
 """
 
 from __future__ import annotations
@@ -33,10 +25,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from scipy.linalg import eigh
 from sklearn.linear_model import RidgeCV
 from sklearn.metrics import f1_score
-from sklearn.model_selection import KFold, StratifiedKFold
+from sklearn.model_selection import GroupKFold, KFold, StratifiedKFold
 from sklearn.neighbors import KNeighborsClassifier
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,6 +38,7 @@ from haplokernel.gwas_mr import (
     evaluate_confounded_mr,
 )
 from haplokernel.kernels import (
+    HSKProjector,
     haplotype_spectrum_svd_multichrom,
     kernel_pca_from_gram,
 )
@@ -60,7 +52,6 @@ HAPLA_BIN = str(ROOT / ".venv_hapla" / "bin" / "hapla")
 
 
 def load_22_autosomes(sample_mask: np.ndarray):
-    """Load unpacked common phased haplotypes, cM positions, and rare dosages for selected samples."""
     hap_list: list[np.ndarray] = []
     cm_list: list[np.ndarray] = []
     rare_list: list[np.ndarray] = []
@@ -72,7 +63,6 @@ def load_22_autosomes(sample_mask: np.ndarray):
         H_chr = np.unpackbits(H_packed, axis=2)[:, :, :n_c]
         cm_chr = z["common_cm"]
 
-        # Filter SNPs polymorphic with MAF >= 0.05 within this panel
         d_c = H_chr[:, 0, :] + H_chr[:, 1, :]
         af = d_c.mean(axis=0) / 2.0
         maf = np.minimum(af, 1.0 - af)
@@ -96,7 +86,6 @@ def fast_dosage_pca_multichrom(
     dosage_mat: np.ndarray | None = None,
     n_components: int = 10,
 ) -> np.ndarray:
-    """Exact Gram PCA summed across chromosomes without concatenating huge float64 matrices."""
     if dosage_mat is not None:
         G = dosage_mat.astype(np.float32)
         p = G.mean(axis=0) / 2.0
@@ -128,9 +117,6 @@ def run_hapla_on_panel(
     n_components: int = 10,
     threads: int = 6,
 ) -> dict[str, tuple[np.ndarray, float]]:
-    """Run official `hapla 1.1.0` (fixed-window PCA, adaptive-cM PCA, and HSM sharing SVD)
-    on the exact same 22-autosome common-SNP BCFs for `sample_ids`.
-    """
     results: dict[str, tuple[np.ndarray, float]] = {}
     work_dir = Path(tempfile.mkdtemp(prefix=f"hapla_{panel_name}_"))
 
@@ -138,17 +124,13 @@ def run_hapla_on_panel(
         samp_file = work_dir / "samples.txt"
         samp_file.write_text("\n".join(sample_ids) + "\n")
 
-        # Subset compact common-SNP BCFs to this panel's samples & dedup positions
         sub_bcfs = []
         for c in range(1, 23):
             out_bcf = work_dir / f"chr{c}.bcf"
             p1 = subprocess.Popen(
                 [
-                    "bcftools", "view",
-                    "--threads", "2",
-                    "-S", str(samp_file),
-                    "-q", "0.05:minor",
-                    "-Ou",
+                    "bcftools", "view", "--threads", "2",
+                    "-S", str(samp_file), "-q", "0.05:minor", "-Ou",
                     str(BCF_DIR / f"chr{c}.bcf"),
                 ],
                 stdout=subprocess.PIPE,
@@ -168,7 +150,6 @@ def run_hapla_on_panel(
                 raise RuntimeError(f"bcftools subset/norm failed for chr{c}")
             sub_bcfs.append(str(out_bcf))
 
-        # Build combined GRCh38 genetic map file for hapla --map (chrom, bp, cM)
         hapla_map = work_dir / "grch38_hapla.map"
         chrom_ex = subprocess.check_output(
             ["bcftools", "query", "-f", "%CHROM\n", sub_bcfs[-1]], text=True
@@ -181,7 +162,6 @@ def run_hapla_on_panel(
                 df_m = df_m.sort_values("bp").drop_duplicates(subset="bp", keep="first")
                 bps = df_m["bp"].to_numpy(dtype=np.int64)
                 cms = np.maximum.accumulate(df_m["cm"].to_numpy(dtype=np.float64))
-                # Pad telomeric bounds so all GRCh38 BCF coordinates lie inside map coverage
                 if bps[0] > 1:
                     mf.write(f"{chr_prefix}{c}\t1\t0.0\n")
                 for b_v, c_v in zip(bps, cms):
@@ -196,114 +176,63 @@ def run_hapla_on_panel(
             V = V[:, :n_components]
             if val_path.exists():
                 s = np.loadtxt(val_path, dtype=np.float64).ravel()[: V.shape[1]]
-                # Weight unit eigenvectors by singular values (sqrt(eigenvalue) / s)
-                s = np.maximum(s, 1e-12)
-                V = V * s[None, :]
+                V = V * np.maximum(s, 1e-12)[None, :]
             return V - V.mean(axis=0, keepdims=True)
 
-        # 1. hapla fixed-size window (size=20) -> PCA + HSM (haplotype sharing kernel SVD)
         fix_dir = work_dir / "fix20"
         fix_dir.mkdir()
         t0 = time.time()
         fix_outs = [str(fix_dir / f"chr{c}") for c in range(1, 23)]
         subprocess.run(
-            [
-                HAPLA_BIN, "cluster",
-                "--bcf", *sub_bcfs,
-                "--size", "20",
-                "--tail", "drop",
-                "--threads", str(threads),
-                "--out", *fix_outs,
-            ],
-            check=True,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            [HAPLA_BIN, "cluster", "--bcf", *sub_bcfs, "--size", "20", "--tail", "drop",
+             "--threads", str(threads), "--out", *fix_outs],
+            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
         t_clust_fix = time.time() - t0
 
         t1 = time.time()
         pca_fix_out = work_dir / "hapla_fix_pca"
         subprocess.run(
-            [
-                HAPLA_BIN, "struct",
-                "--clusters", *fix_outs,
-                "--pca", str(n_components),
-                "--raw",
-                "--threads", str(threads),
-                "--out", str(pca_fix_out),
-            ],
-            check=True,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            [HAPLA_BIN, "struct", "--clusters", *fix_outs, "--pca", str(n_components),
+             "--raw", "--threads", str(threads), "--out", str(pca_fix_out)],
+            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
-        t_pca_fix = t_clust_fix + (time.time() - t1)
         results["hapla-PCA (k=20)"] = (
             _load_hapla_pcs(work_dir / "hapla_fix_pca.vec", work_dir / "hapla_fix_pca.val"),
-            t_pca_fix,
+            t_clust_fix + (time.time() - t1),
         )
 
-        # hapla HSM (ChromoPainter-style haplotype sharing kernel SVD with GRCh38 cM map!)
         t2 = time.time()
         hsm_out = work_dir / "hapla_hsm"
         subprocess.run(
-            [
-                HAPLA_BIN, "struct",
-                "--clusters", *fix_outs,
-                "--hsm-svd", str(n_components),
-                "--map", str(hapla_map),
-                "--raw",
-                "--threads", str(threads),
-                "--out", str(hsm_out),
-            ],
-            check=True,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            [HAPLA_BIN, "struct", "--clusters", *fix_outs, "--hsm-svd", str(n_components),
+             "--map", str(hapla_map), "--raw", "--threads", str(threads), "--out", str(hsm_out)],
+            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
-        t_hsm = t_clust_fix + (time.time() - t2)
         results["hapla-HSM (Sharing)"] = (
             _load_hapla_pcs(work_dir / "hapla_hsm.hsm.vec", work_dir / "hapla_hsm.hsm.val"),
-            t_hsm,
+            t_clust_fix + (time.time() - t2),
         )
 
-        # 2. hapla adaptive cM window (--adaptive --max-cm 0.1 --map) -> PCA
         adp_dir = work_dir / "adp_cm"
         adp_dir.mkdir()
         t0 = time.time()
         adp_outs = [str(adp_dir / f"chr{c}") for c in range(1, 23)]
         subprocess.run(
-            [
-                HAPLA_BIN, "cluster",
-                "--bcf", *sub_bcfs,
-                "--adaptive",
-                "--max-cm", "0.1",
-                "--map", str(hapla_map),
-                "--threads", str(threads),
-                "--out", *adp_outs,
-            ],
-            check=True,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            [HAPLA_BIN, "cluster", "--bcf", *sub_bcfs, "--adaptive", "--max-cm", "0.1",
+             "--map", str(hapla_map), "--threads", str(threads), "--out", *adp_outs],
+            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
         pca_adp_out = work_dir / "hapla_adp_pca"
         subprocess.run(
-            [
-                HAPLA_BIN, "struct",
-                "--clusters", *adp_outs,
-                "--pca", str(n_components),
-                "--raw",
-                "--threads", str(threads),
-                "--out", str(pca_adp_out),
-            ],
-            check=True,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            [HAPLA_BIN, "struct", "--clusters", *adp_outs, "--pca", str(n_components),
+             "--raw", "--threads", str(threads), "--out", str(pca_adp_out)],
+            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
-        t_adp = time.time() - t0
         results["hapla-PCA (Adaptive cM)"] = (
             _load_hapla_pcs(work_dir / "hapla_adp_pca.vec", work_dir / "hapla_adp_pca.val"),
-            t_adp,
+            time.time() - t0,
         )
-
     finally:
         shutil.rmtree(work_dir, ignore_errors=True)
 
@@ -311,9 +240,15 @@ def run_hapla_on_panel(
 
 
 def eval_spherical_geography(
-    emb: np.ndarray, lat_deg: np.ndarray, lon_deg: np.ndarray, seed: int = 42
+    emb: np.ndarray,
+    lat_deg: np.ndarray,
+    lon_deg: np.ndarray,
+    groups: np.ndarray | None = None,
+    seed: int = 42,
 ) -> dict[str, float]:
-    """5-fold CV continuous geographic prediction on the Earth sphere (exact Haversine km error)."""
+    """5-fold CV continuous geographic prediction on the Earth sphere (exact Haversine km).
+    When `groups` is provided, uses GroupKFold to hold out entire populations/sampling sites.
+    """
     lat_r = np.deg2rad(lat_deg)
     lon_r = np.deg2rad(lon_deg)
     xyz = np.column_stack([
@@ -322,26 +257,24 @@ def eval_spherical_geography(
         np.sin(lat_r),
     ])
 
-    kf = KFold(n_splits=5, shuffle=True, random_state=seed)
+    if groups is not None:
+        splits = list(GroupKFold(n_splits=5).split(emb, groups=groups))
+    else:
+        splits = list(KFold(n_splits=5, shuffle=True, random_state=seed).split(emb))
+
     pred_xyz = np.zeros_like(xyz)
-    for tr, te in kf.split(emb):
-        reg = RidgeCV(alphas=np.logspace(-3, 3, 13))
-        reg.fit(emb[tr], xyz[tr])
-        p = reg.predict(emb[te])
-        norms = np.linalg.norm(p, axis=1, keepdims=True) + 1e-12
-        pred_xyz[te] = p / norms
-
-    # Great-circle angular distance -> km (Earth radius = 6371 km)
-    cos_ang = np.clip(np.sum(xyz * pred_xyz, axis=1), -1.0, 1.0)
-    dist_km = 6371.0 * np.arccos(cos_ang)
-
-    # Also standard 2D lat/lon R^2
     coords = np.column_stack([lat_deg, lon_deg])
     pred_2d = np.zeros_like(coords)
-    for tr, te in kf.split(emb):
-        reg2 = RidgeCV(alphas=np.logspace(-3, 3, 13))
-        reg2.fit(emb[tr], coords[tr])
+
+    for tr, te in splits:
+        reg = RidgeCV(alphas=np.logspace(-3, 3, 13)).fit(emb[tr], xyz[tr])
+        p = reg.predict(emb[te])
+        pred_xyz[te] = p / (np.linalg.norm(p, axis=1, keepdims=True) + 1e-12)
+        reg2 = RidgeCV(alphas=np.logspace(-3, 3, 13)).fit(emb[tr], coords[tr])
         pred_2d[te] = reg2.predict(emb[te])
+
+    cos_ang = np.clip(np.sum(xyz * pred_xyz, axis=1), -1.0, 1.0)
+    dist_km = 6371.0 * np.arccos(cos_ang)
     ss_res = np.sum((coords - pred_2d) ** 2, axis=0)
     ss_tot = np.sum((coords - coords.mean(axis=0, keepdims=True)) ** 2, axis=0)
     geo_r2 = float(np.mean(1.0 - ss_res / (ss_tot + 1e-12)))
@@ -354,22 +287,124 @@ def eval_spherical_geography(
 
 
 def eval_pop_cv(emb: np.ndarray, labels: np.ndarray, seed: int = 42) -> tuple[float, float]:
-    """5-fold CV k-NN classification accuracy & macro-F1 (handles small HGDP populations gracefully)."""
-    vals, counts = np.unique(labels, return_counts=True)
-    # Use StratifiedKFold if all classes have >=5 samples, else KFold
+    _, counts = np.unique(labels, return_counts=True)
     if counts.min() >= 5:
-        splitter = StratifiedKFold(n_splits=5, shuffle=True, random_state=seed)
-        splits = list(splitter.split(emb, labels))
+        splits = list(StratifiedKFold(n_splits=5, shuffle=True, random_state=seed).split(emb, labels))
     else:
-        splitter = KFold(n_splits=5, shuffle=True, random_state=seed)
-        splits = list(splitter.split(emb))
-
+        splits = list(KFold(n_splits=5, shuffle=True, random_state=seed).split(emb))
     preds = np.empty_like(labels)
     for tr, te in splits:
-        knn = KNeighborsClassifier(n_neighbors=5)
-        knn.fit(emb[tr], labels[tr])
-        preds[te] = knn.predict(emb[te])
+        preds[te] = KNeighborsClassifier(n_neighbors=5).fit(emb[tr], labels[tr]).predict(emb[te])
     return float(np.mean(preds == labels)), float(f1_score(labels, preds, average="macro"))
+
+
+def eval_true_oos_projection(
+    panel_name: str,
+    hap_list: list[np.ndarray],
+    cm_list: list[np.ndarray],
+    pops: np.ndarray,
+    lats: np.ndarray,
+    lons: np.ndarray,
+    n_comp: int = 10,
+    seed: int = 42,
+) -> list[dict]:
+    """Strict 5-fold out-of-sample transfer: fit SNP PCA & HSK loadings ONLY on 80% training
+    individuals, project the 20% held-out individuals with zero leakage, and evaluate held-out
+    population classification and geographic prediction.
+    """
+    n_ind = len(pops)
+    _, counts = np.unique(pops, return_counts=True)
+    if counts.min() >= 5:
+        splits = list(StratifiedKFold(n_splits=5, shuffle=True, random_state=seed).split(np.zeros(n_ind), pops))
+    else:
+        splits = list(KFold(n_splits=5, shuffle=True, random_state=seed).split(np.zeros(n_ind)))
+
+    lat_r, lon_r = np.deg2rad(lats), np.deg2rad(lons)
+    xyz = np.column_stack([np.cos(lat_r) * np.cos(lon_r), np.cos(lat_r) * np.sin(lon_r), np.sin(lat_r)])
+
+    class _SNPPCAProjector:
+        def __init__(self, n_components: int) -> None:
+            self.n_components = n_components
+            self.p_: list[np.ndarray] = []
+            self.sd_: list[np.ndarray] = []
+            self.valid_: list[np.ndarray] = []
+            self.V_: list[np.ndarray] = []
+            self.scale_: float = 1.0
+
+        def fit_transform(self, H_tr: list[np.ndarray], cm_pos_list=None) -> np.ndarray:
+            n_tr = H_tr[0].shape[0]
+            K = np.zeros((n_tr, n_tr), dtype=np.float64)
+            self.p_, self.sd_, self.valid_, self.V_ = [], [], [], []
+            total_snps = 0
+            Z_chunks = []
+            for H_c in H_tr:
+                G = (H_c[:, 0, :] + H_c[:, 1, :]).astype(np.float32)
+                p = G.mean(axis=0) / 2.0
+                sd = np.sqrt(np.maximum(2.0 * p * (1.0 - p), 1e-8))
+                valid = sd > 1e-4
+                Z = (G[:, valid] - 2.0 * p[valid][None, :]) / sd[valid][None, :]
+                K += (Z @ Z.T).astype(np.float64)
+                total_snps += int(valid.sum())
+                self.p_.append(p[valid])
+                self.sd_.append(sd[valid])
+                self.valid_.append(valid)
+                Z_chunks.append(Z)
+            self.scale_ = 1.0 / np.sqrt(max(total_snps, 1))
+            K *= (self.scale_ ** 2)
+            # Center training Gram (columns of Z are already zero-mean across train)
+            eigvals, eigvecs = np.linalg.eigh(0.5 * (K + K.T))
+            order = np.argsort(eigvals)[::-1][: self.n_components]
+            svals = np.sqrt(np.maximum(eigvals[order], 1e-12))
+            U = eigvecs[:, order]
+            for Z in Z_chunks:
+                # V_chunk = (Z^T * scale) @ U / svals
+                self.V_.append(((Z.T @ U.astype(np.float32)).astype(np.float64) * self.scale_) / svals[None, :])
+            return U * svals[None, :]
+
+        def transform(self, H_te: list[np.ndarray]) -> np.ndarray:
+            n_te = H_te[0].shape[0]
+            out = np.zeros((n_te, self.n_components), dtype=np.float64)
+            for H_c, p, sd, valid, V_c in zip(H_te, self.p_, self.sd_, self.valid_, self.V_):
+                G = (H_c[:, 0, :] + H_c[:, 1, :]).astype(np.float32)[:, valid]
+                Z = (G - 2.0 * p[None, :]) / sd[None, :]
+                out += (Z @ V_c.astype(np.float32)).astype(np.float64) * self.scale_
+            return out
+
+    specs = [
+        ("Common-SNP PCA (OOS)", lambda: _SNPPCAProjector(n_components=n_comp)),
+        ("HSK-k=20 (p>=0.5%, OOS)", lambda: HSKProjector(n_components=n_comp, window_size=20, stride=20, min_hap_freq=0.005, n_iter=6, seed=seed)),
+        ("HSK-0.10cM (p>=0.5%, OOS)", lambda: HSKProjector(n_components=n_comp, window_cm=0.10, step_cm=0.10, min_hap_freq=0.005, n_iter=6, seed=seed)),
+    ]
+
+    oos_rows = []
+    for m_name, ctor in specs:
+        t0 = time.time()
+        preds_pop = np.empty_like(pops)
+        pred_xyz = np.zeros_like(xyz)
+        for tr, te in splits:
+            H_tr = [H[tr] for H in hap_list]
+            H_te = [H[te] for H in hap_list]
+            proj = ctor()
+            Z_tr = proj.fit_transform(H_tr, cm_pos_list=cm_list)
+            Z_te = proj.transform(H_te)
+            preds_pop[te] = KNeighborsClassifier(n_neighbors=5).fit(Z_tr, pops[tr]).predict(Z_te)
+            p_xyz = RidgeCV(alphas=np.logspace(-3, 3, 13)).fit(Z_tr, xyz[tr]).predict(Z_te)
+            pred_xyz[te] = p_xyz / (np.linalg.norm(p_xyz, axis=1, keepdims=True) + 1e-12)
+
+        acc = float(np.mean(preds_pop == pops))
+        mf1 = float(f1_score(pops, preds_pop, average="macro"))
+        dist_km = 6371.0 * np.arccos(np.clip(np.sum(xyz * pred_xyz, axis=1), -1.0, 1.0))
+        oos_rows.append({
+            "panel": panel_name,
+            "method": m_name,
+            "oos_pop_acc": acc,
+            "oos_macro_f1": mf1,
+            "oos_median_km": float(np.median(dist_km)),
+            "oos_runtime_s": time.time() - t0,
+        })
+        print(f"    [OOS {m_name:26s}] acc={acc:.3f}, f1={mf1:.3f}, med_km={np.median(dist_km):.0f} ({time.time()-t0:.1f}s)", flush=True)
+
+    return oos_rows
 
 
 def run_panel(
@@ -378,8 +413,9 @@ def run_panel(
     mask: np.ndarray,
     n_comp: int = 10,
     run_gwas_mr: bool = False,
+    run_oos: bool = False,
     seed: int = 42,
-) -> tuple[pd.DataFrame, dict[str, np.ndarray]]:
+) -> tuple[pd.DataFrame, list[dict], list[dict]]:
     t_panel = time.time()
     sub_meta = df_meta[mask].reset_index(drop=True)
     sample_ids = sub_meta["sample"].tolist()
@@ -387,102 +423,136 @@ def run_panel(
     regions = sub_meta["region"].to_numpy(dtype=str)
     lats = sub_meta["latitude"].to_numpy(dtype=np.float64)
     lons = sub_meta["longitude"].to_numpy(dtype=np.float64)
+    n_unique_coords = len(set(zip(np.round(lats, 4), np.round(lons, 4))))
 
     hap_list, cm_list, R_all = load_22_autosomes(mask)
     n_common_tot = sum(H.shape[2] for H in hap_list)
     print(
-        f"\n=== Panel {panel_name}: N={len(sample_ids)}, {len(np.unique(pops))} pops, "
-        f"{n_common_tot:,} common SNPs + {R_all.shape[1]:,} 30x rare SNPs (22 autosomes) ===",
+        f"\n=== Panel {panel_name}: N={len(sample_ids)}, {len(np.unique(pops))} pops "
+        f"({n_unique_coords} unique lat/lon sites), {n_common_tot:,} common SNPs + {R_all.shape[1]:,} thinned 30x rare SNPs ===",
         flush=True,
     )
 
     embeddings: dict[str, np.ndarray] = {}
     runtimes: dict[str, float] = {}
+    feat_counts: dict[str, int] = {}
 
-    def rec(name: str, emb: np.ndarray, dt: float) -> None:
+    def rec(name: str, emb: np.ndarray, dt: float, nf: int = 0) -> None:
         embeddings[name] = emb
         runtimes[name] = dt
-        print(f"  [{name:26s}] {dt:6.2f}s", flush=True)
+        feat_counts[name] = nf
+        print(f"  [{name:30s}] {dt:6.2f}s (feats={nf:,})", flush=True)
 
-    # 1. Common-SNP PCA & 30x WGS Rare-SNP PCA
+    # 1. Common-SNP PCA & Thinned 30x Rare-SNP PCA
     t = time.time()
-    rec("Common-SNP PCA", fast_dosage_pca_multichrom(hap_list=hap_list, n_components=n_comp), time.time() - t)
-
+    rec("Common-SNP PCA", fast_dosage_pca_multichrom(hap_list=hap_list, n_components=n_comp), time.time() - t, n_common_tot)
     t = time.time()
-    rec("Rare-SNP PCA (30x WGS)", fast_dosage_pca_multichrom(dosage_mat=R_all, n_components=n_comp), time.time() - t)
+    rec("Thinned Rare-SNP PCA (30x)", fast_dosage_pca_multichrom(dosage_mat=R_all, n_components=n_comp), time.time() - t, R_all.shape[1])
 
-    # 2. Matrix-Free HSK-k (fixed SNP windows across all 22 autosomes)
+    # 2. Fixed, unmixed HSK settings (consistent non-overlapping windows; both exact p>=0.5% AND mc=2!)
     solver = "lanczos" if len(sample_ids) <= 1000 else "randomized"
-    for k in [10, 20, 40]:
+    n_it = 8
+    hsk_specs = [
+        ("HSK-k=20 (mc=2)", dict(window_size=20, stride=20, min_hap_count=2, min_hap_freq=None, window_weighting="allele_count")),
+        ("HSK-k=20 (p>=0.5%)", dict(window_size=20, stride=20, min_hap_count=2, min_hap_freq=0.005, window_weighting="allele_count")),
+        ("HSK-k=40 (p>=0.5%)", dict(window_size=40, stride=40, min_hap_count=2, min_hap_freq=0.005, window_weighting="allele_count")),
+        ("HSK-0.10cM (mc=2)", dict(cm_pos_list=cm_list, window_cm=0.10, step_cm=0.10, min_hap_count=2, min_hap_freq=None, window_weighting="allele_count")),
+        ("HSK-0.10cM (p>=0.5%)", dict(cm_pos_list=cm_list, window_cm=0.10, step_cm=0.10, min_hap_count=2, min_hap_freq=0.005, window_weighting="allele_count")),
+        ("HSK-0.20cM (p>=0.5%)", dict(cm_pos_list=cm_list, window_cm=0.20, step_cm=0.20, min_hap_count=2, min_hap_freq=0.005, window_weighting="allele_count")),
+        ("HSK-0.10cM (equal-wt, p>=0.5%)", dict(cm_pos_list=cm_list, window_cm=0.10, step_cm=0.10, min_hap_count=2, min_hap_freq=0.005, window_weighting="equal")),
+    ]
+    for label, kw in hsk_specs:
         t = time.time()
-        pcs, n_f = haplotype_spectrum_svd_multichrom(
-            hap_list, n_components=n_comp, window_size=k, stride=k, solver=solver, seed=seed
+        pcs, nf = haplotype_spectrum_svd_multichrom(
+            hap_list, n_components=n_comp, solver=solver, n_iter=n_it, seed=seed, **kw
         )
-        rec(f"HSK-k={k} (Common)", pcs, time.time() - t)
+        rec(label, pcs, time.time() - t, nf)
 
-    # 3. Matrix-Free HSK-cM (GRCh38 genetic-map windows across all 22 autosomes)
-    for w_cm in [0.05, 0.10, 0.20]:
-        t = time.time()
-        pcs, n_f = haplotype_spectrum_svd_multichrom(
-            hap_list,
-            n_components=n_comp,
-            cm_pos_list=cm_list,
-            window_cm=w_cm,
-            step_cm=w_cm,
-            solver=solver,
-            seed=seed,
-        )
-        rec(f"HSK-{w_cm:.2f}cM (Common)", pcs, time.time() - t)
-
-    # 4. Durbin (2014) PBWT-IBD haplotype-sharing PCA across all 22 autosomes
+    # 3. Durbin (2014) PBWT-IBD
     t = time.time()
-    K_ibd, n_matches = pbwt_ibd_sharing_matrix(hap_list, cm_list, min_cm=0.50, min_snps=20, log_transform=True)
-    pcs_ibd, _ = kernel_pca_from_gram(K_ibd, n_components=n_comp)
-    rec("PBWT-IBD (>=0.5cM)", pcs_ibd, time.time() - t)
+    K_ibd, _ = pbwt_ibd_sharing_matrix(hap_list, cm_list, min_cm=0.50, min_snps=20, log_transform=True)
+    rec("PBWT-IBD (>=0.5cM)", kernel_pca_from_gram(K_ibd, n_components=n_comp)[0], time.time() - t, 0)
 
-    # 5. Official hapla 1.1.0 competitors (fixed-k PCA, adaptive-cM PCA, HSM sharing kernel)
+    # 4. Official hapla 1.1.0
     hapla_res = run_hapla_on_panel(panel_name, sample_ids, n_components=n_comp, threads=6)
     for h_name, (h_emb, h_dt) in hapla_res.items():
-        rec(h_name, h_emb, h_dt)
+        rec(h_name, h_emb, h_dt, 0)
 
-    # Prepare balanced genome-wide GWAS/MR evaluation panel if requested (~20,000 SNPs across 22 chr)
+    # 5. Built-in reproducible min_hap_count sweep on global panels
+    abl_rows: list[dict] = []
+    if panel_name in ("1KG_GLOBAL_26", "HGDP_GLOBAL"):
+        print(f"  Running reproducible min_hap_count sweep on {panel_name}...", flush=True)
+        for mhc in [2, 5, 10, 25]:
+            eff_freq = mhc / (2.0 * len(sample_ids))
+            for m_lab, kw in [
+                ("HSK-k=20", dict(window_size=20, stride=20)),
+                ("HSK-0.10cM", dict(cm_pos_list=cm_list, window_cm=0.10, step_cm=0.10)),
+            ]:
+                t = time.time()
+                pcs_a, nf_a = haplotype_spectrum_svd_multichrom(
+                    hap_list, n_components=n_comp, min_hap_count=mhc, solver=solver, n_iter=n_it, seed=seed, **kw
+                )
+                acc_a, f1_a = eval_pop_cv(pcs_a, pops, seed=seed)
+                g_a = eval_spherical_geography(pcs_a, lats, lons, seed=seed)
+                abl_rows.append({
+                    "panel": panel_name,
+                    "method": m_lab,
+                    "min_hap_count": mhc,
+                    "eff_min_freq": eff_freq,
+                    "n_features": nf_a,
+                    "pop_acc": acc_a,
+                    "pop_macro_f1": f1_a,
+                    "geo_r2": g_a["geo_r2"],
+                    "median_km": g_a["median_km"],
+                    "runtime_s": time.time() - t,
+                })
+
+    # 6. Strict Out-of-Sample Projection Transfer test (zero test leakage!)
+    oos_rows: list[dict] = []
+    if run_oos:
+        print(f"  Running strict 5-fold out-of-sample projection on {panel_name}...", flush=True)
+        oos_rows = eval_true_oos_projection(panel_name, hap_list, cm_list, pops, lats, lons, n_comp=n_comp, seed=seed)
+
+    # 7. Balanced genome-wide GWAS & Calibrated 100-Replicate MR evaluation panel
     if run_gwas_mr:
-        d_common_sub = []
-        for H_chr in hap_list:
-            step = max(1, H_chr.shape[2] // 500)
-            d_common_sub.append(H_chr[:, 0, ::step] + H_chr[:, 1, ::step])
+        d_common_sub = [H_chr[:, 0, :: max(1, H_chr.shape[2] // 500)] + H_chr[:, 1, :: max(1, H_chr.shape[2] // 500)] for H_chr in hap_list]
         D_c_eval = np.concatenate(d_common_sub, axis=1)
-        r_step = max(1, R_all.shape[1] // 10000)
-        D_r_eval = R_all[:, ::r_step]
+        D_r_eval = R_all[:, :: max(1, R_all.shape[1] // 10000)]
         D_eval = np.concatenate([D_c_eval, D_r_eval], axis=1)
         af_e = D_eval.mean(axis=0) / 2.0
         mafs_eval = np.minimum(af_e, 1.0 - af_e)
         env_lat = (lats - lats.mean()) / (lats.std() + 1e-8)
 
     _, pop_int = np.unique(pops, return_inverse=True)
-
     eval_items: list[tuple[str, np.ndarray | None]] = [("Unadjusted", None)] + list(embeddings.items())
     if run_gwas_mr:
         eval_items.append(("Oracle Coords", np.column_stack([lats, lons])))
 
     rows = []
     for name, cov in eval_items:
-        row: dict[str, float | str] = {
+        row: dict[str, float | str | int] = {
             "panel": panel_name,
             "method": name,
+            "n_samples": len(sample_ids),
+            "n_pops": len(np.unique(pops)),
+            "n_unique_sites": n_unique_coords,
+            "n_components": n_comp if cov is not None and name != "Oracle Coords" else (2 if name == "Oracle Coords" else 0),
+            "n_features": feat_counts.get(name, 0),
             "runtime_s": runtimes.get(name, 0.0),
         }
         if cov is not None:
             acc, mf1 = eval_pop_cv(cov, pops, seed=seed)
             row["pop_acc"] = acc
             row["pop_macro_f1"] = mf1
-            if len(np.unique(regions)) > 1:
-                r_acc, _ = eval_pop_cv(cov, regions, seed=seed)
-                row["region_acc"] = r_acc
-            else:
-                row["region_acc"] = np.nan
+            row["region_acc"] = eval_pop_cv(cov, regions, seed=seed)[0] if len(np.unique(regions)) > 1 else np.nan
             g_sph = eval_spherical_geography(cov, lats, lons, seed=seed)
             row.update(g_sph)
+            # Held-out-site geography (GroupKFold by population) when >=10 distinct sites exist
+            if n_unique_coords >= 10:
+                g_site = eval_spherical_geography(cov, lats, lons, groups=pops, seed=seed)
+                row["site_heldout_median_km"] = g_site["median_km"]
+            else:
+                row["site_heldout_median_km"] = np.nan
         else:
             row["pop_acc"] = 1.0 / len(np.unique(pops))
             row["pop_macro_f1"] = 0.0
@@ -490,181 +560,185 @@ def run_panel(
             row["geo_r2"] = 0.0
             row["median_km"] = np.nan
             row["mean_km"] = np.nan
+            row["site_heldout_median_km"] = np.nan
 
         if run_gwas_mr:
             g_res = evaluate_confounded_gwas(D_eval, mafs_eval, env_lat, cov, n_causal=20, seed=seed)
             row["lat_lambda_all"] = g_res["lambda_gc_all"]
             row["lat_lambda_rare"] = g_res["lambda_gc_rare"]
+            row["lat_null_fpr_001"] = g_res["null_fpr_001"]
             row["lat_causal_power"] = g_res["causal_power_001"]
 
+            # Calibrated 100-replicate Allele-Score + LD-pruned IVW MR!
             mr_res = evaluate_confounded_mr(
                 D_eval, mafs_eval, pop_int, env_lat, cov,
-                true_beta_xy=0.0, n_instruments=15, n_replicates=25, seed=seed + 50
+                true_beta_xy=0.0, n_instruments=15, n_replicates=100, seed=seed + 50
             )
-            row["mr_null_abs_bias"] = mr_res["mr_gwas_abs_bias"]
-            row["mr_null_fpr05"] = mr_res["mr_gwas_fpr05"]
+            row["mr_n_valid"] = mr_res["mr_n_valid"]
+            row["mr_n_attempted"] = mr_res["mr_n_attempted"]
+            row["mr_score_mae"] = mr_res["mr_score_mae"]
+            row["mr_score_signed_bias"] = mr_res["mr_score_signed_bias"]
+            row["mr_score_fpr05"] = mr_res["mr_score_fpr05"]
+            row["mr_ivw_fpr05"] = mr_res["mr_ivw_fpr05"]
 
         rows.append(row)
 
     df_res = pd.DataFrame(rows)
-    show_cols = [c for c in ["method", "pop_acc", "pop_macro_f1", "region_acc", "geo_r2", "median_km", "lat_lambda_all", "mr_null_abs_bias", "mr_null_fpr05", "runtime_s"] if c in df_res.columns]
-    print(f"\n--- {panel_name} WHOLE-GENOME RESULTS ({time.time() - t_panel:.1f}s) ---", flush=True)
+    show_cols = [c for c in ["method", "pop_acc", "pop_macro_f1", "geo_r2", "median_km", "site_heldout_median_km", "lat_lambda_all", "mr_score_fpr05", "mr_n_valid", "runtime_s"] if c in df_res.columns]
+    print(f"\n--- {panel_name} UNIFIED RESULTS ({time.time() - t_panel:.1f}s) ---", flush=True)
     print(df_res[show_cols].to_string(index=False, float_format=lambda x: f"{x:.3f}"), flush=True)
 
     del hap_list, R_all
     gc.collect()
-    return df_res, embeddings
+    return df_res, abl_rows, oos_rows
 
 
 def main() -> None:
     out_dir = ROOT / "results"
     out_dir.mkdir(parents=True, exist_ok=True)
     df_meta = pd.read_csv(DATA_DIR / "hq_unrelated_metadata.csv")
-    print(f"Loaded whole-genome HGDP+1KG metadata: N={len(df_meta)}", flush=True)
 
     is_1kg = (df_meta["project"] == "1000 Genomes").to_numpy()
     is_hgdp = (df_meta["project"] == "HGDP").to_numpy()
     region_arr = df_meta["region"].to_numpy(dtype=str)
 
     panel_specs = [
-        ("1KG_EUR", is_1kg & (region_arr == "EUR"), 10, True),
-        ("1KG_EAS", is_1kg & (region_arr == "EAS"), 10, True),
-        ("1KG_AFR", is_1kg & (region_arr == "AFR"), 10, False),
-        ("1KG_GLOBAL_26", is_1kg, 20, False),
-        ("HGDP_EURASIA", is_hgdp & np.isin(region_arr, ["EUR", "MID", "CSA", "EAS"]), 15, True),
-        ("HGDP_GLOBAL", is_hgdp, 20, False),
+        ("1KG_EUR", is_1kg & (region_arr == "EUR"), 10, True, True),
+        ("1KG_EAS", is_1kg & (region_arr == "EAS"), 10, True, True),
+        ("1KG_AFR", is_1kg & (region_arr == "AFR"), 10, False, True),
+        ("1KG_GLOBAL_26", is_1kg, 20, False, True),
+        ("HGDP_EURASIA", is_hgdp & np.isin(region_arr, ["EUR", "MID", "CSA", "EAS"]), 15, True, True),
+        ("HGDP_GLOBAL", is_hgdp, 20, False, True),
     ]
 
-    dfs = []
-    emb_store = {}
-    meta_store = {}
-    for pname, pmask, n_c, do_gwas in panel_specs:
-        df_p, embs_p = run_panel(pname, df_meta, pmask, n_comp=n_c, run_gwas_mr=do_gwas, seed=42)
+    dfs, all_abl, all_oos = [], [], []
+    for pname, pmask, n_c, do_gwas, do_oos in panel_specs:
+        df_p, abl_p, oos_p = run_panel(pname, df_meta, pmask, n_comp=n_c, run_gwas_mr=do_gwas, run_oos=do_oos, seed=42)
         dfs.append(df_p)
-        if pname in ("HGDP_EURASIA", "1KG_EUR"):
-            emb_store[pname] = embs_p
-            meta_store[pname] = df_meta[pmask].reset_index(drop=True)
+        all_abl.extend(abl_p)
+        all_oos.extend(oos_p)
 
     df_all = pd.concat(dfs, ignore_index=True)
+    df_abl = pd.DataFrame(all_abl)
+    df_oos = pd.DataFrame(all_oos)
+
     df_all.to_csv(out_dir / "exp6_wholegenome_1kg_hgdp.csv", index=False)
+    df_abl.to_csv(out_dir / "exp6_global_mincount_ablation.csv", index=False)
+    df_oos.to_csv(out_dir / "exp6_oos_transfer.csv", index=False)
 
-    make_exp6_figure(df_all, emb_store, meta_store, out_dir / "exp6_wholegenome_1kg_hgdp.png")
-    print(f"\nSaved Experiment 6 whole-genome results and figure to {out_dir}", flush=True)
+    make_exp6_figure(df_all, df_abl, out_dir / "exp6_wholegenome_1kg_hgdp.png")
+    print(f"\nSaved unified Experiment 6 CSVs and Figure 4 to {out_dir}", flush=True)
 
 
-def make_exp6_figure(
-    df_all: pd.DataFrame,
-    emb_store: dict,
-    meta_store: dict,
-    out_path: Path,
-) -> None:
-    fig = plt.figure(figsize=(17.5, 11.5), dpi=150)
-    gs = fig.add_gridspec(2, 3, hspace=0.38, wspace=0.28)
+def make_exp6_figure(df_all: pd.DataFrame, df_abl: pd.DataFrame, out_path: Path) -> None:
+    """Generate Figure 4 directly from fixed, unmixed rows in exp6_wholegenome_1kg_hgdp.csv."""
+    fig = plt.figure(figsize=(18.0, 11.2), dpi=150)
+    gs = fig.add_gridspec(2, 3, hspace=0.40, wspace=0.38)
 
     methods_bar = [
-        ("Common-SNP PCA", "#ff7f0e"),
-        ("Rare-SNP PCA (30x WGS)", "#2ca02c"),
-        ("HSK-k=20 (Common)", "#6baed6"),
-        ("HSK-0.10cM (Common)", "#08519c"),
-        ("hapla-PCA (k=20)", "#d62728"),
-        ("hapla-HSM (Sharing)", "#9467bd"),
-        ("PBWT-IBD (>=0.5cM)", "#8c564b"),
+        ("Common-SNP PCA", "#ff7f0e", "Common PCA"),
+        ("Thinned Rare-SNP PCA (30x)", "#2ca02c", "Thinned 30x Rare"),
+        ("HSK-k=20 (p>=0.5%)", "#6baed6", "HSK-k=20 (0.5%)"),
+        ("HSK-0.10cM (p>=0.5%)", "#08519c", "HSK-0.10cM (0.5%)"),
+        ("hapla-PCA (k=20)", "#d62728", "hapla-PCA"),
+        ("hapla-HSM (Sharing)", "#9467bd", "hapla-HSM"),
+        ("PBWT-IBD (>=0.5cM)", "#8c564b", "PBWT-IBD"),
     ]
+    w = 0.82 / len(methods_bar)
 
-    # Panel A: Whole-genome 1000G fine-scale accuracy
     ax0 = fig.add_subplot(gs[0, 0])
     p_1kg = ["1KG_EUR", "1KG_EAS", "1KG_AFR", "1KG_GLOBAL_26"]
     x0 = np.arange(len(p_1kg))
-    w = 0.82 / len(methods_bar)
-    for i, (m, c) in enumerate(methods_bar):
+    for i, (m, c, lab) in enumerate(methods_bar):
         vals = [df_all[(df_all["panel"] == p) & (df_all["method"] == m)]["pop_acc"].values[0] for p in p_1kg]
-        ax0.bar(x0 + (i - (len(methods_bar) - 1) / 2.0) * w, vals, width=w * 0.9, color=c, label=m, alpha=0.92)
+        ax0.bar(x0 + (i - (len(methods_bar) - 1) / 2.0) * w, vals, width=w * 0.9, color=c, label=lab, alpha=0.92)
     ax0.set_xticks(x0)
     ax0.set_xticklabels(["EUR\n(5)", "EAS\n(5)", "AFR\n(7)", "Global\n(26)"], fontsize=8.5, fontweight="bold")
+    ax0.set_ylim(0.60, 1.02)
     ax0.set_ylabel("5-Fold Population Accuracy ↑")
-    ax0.set_title("A. Whole-Genome 1000G (22 Autosomes)\nHSK vs. hapla vs. PBWT-IBD vs. 30x Rare-PCA", fontsize=9.8, fontweight="bold")
+    ax0.set_title("A. Whole-Genome 1000G (Fixed Setting: p≥0.5%)\nHSK vs. hapla vs. PBWT-IBD vs. Thinned Rare PCA", fontsize=9.6, fontweight="bold")
     ax0.legend(fontsize=6.8, loc="lower left", ncol=2)
     ax0.grid(axis="y", alpha=0.25)
 
-    # Panel B: HGDP Continuous Geography (Median Great-Circle Error in km)
     ax1 = fig.add_subplot(gs[0, 1])
     p_hgdp = ["HGDP_EURASIA", "HGDP_GLOBAL"]
     x1 = np.arange(len(p_hgdp))
-    for i, (m, c) in enumerate(methods_bar):
-        vals = [df_all[(df_all["panel"] == p) & (df_all["method"] == m)]["median_km"].values[0] for p in p_hgdp]
-        ax1.bar(x1 + (i - (len(methods_bar) - 1) / 2.0) * w, vals, width=w * 0.9, color=c, label=m, alpha=0.92)
+    for i, (m, c, lab) in enumerate(methods_bar):
+        vals = [df_all[(df_all["panel"] == p) & (df_all["method"] == m)]["pop_acc"].values[0] for p in p_hgdp]
+        ax1.bar(x1 + (i - (len(methods_bar) - 1) / 2.0) * w, vals, width=w * 0.9, color=c, alpha=0.92)
     ax1.set_xticks(x1)
-    ax1.set_xticklabels(["HGDP Eurasia\n(Continuous Cline)", "HGDP Global\n(47 Populations)"], fontsize=9, fontweight="bold")
-    ax1.set_ylabel("Median Great-Circle Error (km) ↓")
-    ax1.set_title("B. Whole-Genome HGDP Continuous Geography\n(Out-of-Sample Spherical Prediction Error)", fontsize=9.8, fontweight="bold")
+    ax1.set_xticklabels(["HGDP Eurasia\n(38 Pops, N=685)", "HGDP Global\n(47 Pops, N=768)"], fontsize=9, fontweight="bold")
+    ax1.set_ylim(0.40, 0.95)
+    ax1.set_ylabel("5-Fold Population Accuracy ↑")
+    ax1.set_title("B. Whole-Genome HGDP Accuracy (Fixed Setting)\n(22 Autosomes, 30x SHAPEIT5 Phased)", fontsize=9.6, fontweight="bold")
     ax1.grid(axis="y", alpha=0.25)
 
-    # Panel C: HGDP Eurasia 2D Embedding (HSK-0.10cM colored by real longitude)
     ax2 = fig.add_subplot(gs[0, 2])
-    m_eu = meta_store["HGDP_EURASIA"]
-    emb_eu = emb_store["HGDP_EURASIA"]["HSK-0.10cM (Common)"]
-    sc = ax2.scatter(emb_eu[:, 0], emb_eu[:, 1], c=m_eu["longitude"], cmap="viridis", s=16, alpha=0.85, edgecolors="none")
-    km_val = df_all[(df_all["panel"] == "HGDP_EURASIA") & (df_all["method"] == "HSK-0.10cM (Common)")]["median_km"].values[0]
-    acc_val = df_all[(df_all["panel"] == "HGDP_EURASIA") & (df_all["method"] == "HSK-0.10cM (Common)")]["pop_acc"].values[0]
-    ax2.set_title(f"C. HGDP Eurasia — HSK-0.10cM (22 Autosomes)\nMedian Error = {km_val:.0f} km | Pop Acc = {acc_val:.1%}", fontsize=9.8, fontweight="bold")
-    ax2.set_xlabel("PC 1")
-    ax2.set_ylabel("PC 2")
-    cbar = plt.colorbar(sc, ax=ax2, fraction=0.046, pad=0.04)
-    cbar.set_label("True Longitude (°E)", fontsize=8)
-    ax2.grid(alpha=0.2)
+    p_geo = ["1KG_EUR", "1KG_EAS", "1KG_GLOBAL_26", "HGDP_GLOBAL"]
+    x2 = np.arange(len(p_geo))
+    for i, (m, c, lab) in enumerate(methods_bar):
+        vals = [df_all[(df_all["panel"] == p) & (df_all["method"] == m)]["median_km"].values[0] for p in p_geo]
+        ax2.bar(x2 + (i - (len(methods_bar) - 1) / 2.0) * w, vals, width=w * 0.9, color=c, alpha=0.92)
+    ax2.set_xticks(x2)
+    ax2.set_xticklabels(["1KG EUR", "1KG EAS", "1KG-26", "HGDP-47"], fontsize=8.5, fontweight="bold")
+    ax2.set_ylabel("Median Great-Circle Error (km) ↓")
+    ax2.set_title("C. Continuous Geographic Error (Fixed Setting)\n(HSK Preserves Geography vs. Sharing Kernels)", fontsize=9.6, fontweight="bold")
+    ax2.grid(axis="y", alpha=0.25)
 
-    # Panel D: Fixed-k vs Genetic-Map (cM) Windowing Across All 6 Panels
     ax3 = fig.add_subplot(gs[1, 0])
-    all_panels = ["1KG_EUR", "1KG_EAS", "1KG_AFR", "1KG_GLOBAL_26", "HGDP_EURASIA", "HGDP_GLOBAL"]
-    short_p = ["EUR", "EAS", "AFR", "1KG-26", "HGDP-Eu", "HGDP-All"]
-    xp = np.arange(len(all_panels))
-    for m, ls, col in [
-        ("Common-SNP PCA", ":", "#ff7f0e"),
-        ("HSK-k=20 (Common)", "--", "#6baed6"),
-        ("HSK-k=40 (Common)", "--", "#3182bd"),
-        ("HSK-0.10cM (Common)", "-", "#006d2c"),
-        ("HSK-0.20cM (Common)", "-", "#00441b"),
+    for (pan, meth), ls, col, lab in [
+        (("1KG_GLOBAL_26", "HSK-k=20"), "-", "#08519c", "1KG-26 HSK-k=20"),
+        (("1KG_GLOBAL_26", "HSK-0.10cM"), "--", "#6baed6", "1KG-26 HSK-0.10cM"),
+        (("HGDP_GLOBAL", "HSK-0.10cM"), "-", "#006d2c", "HGDP-47 HSK-0.10cM"),
+        (("HGDP_GLOBAL", "HSK-k=20"), "--", "#74c476", "HGDP-47 HSK-k=20"),
     ]:
-        vals = [df_all[(df_all["panel"] == p) & (df_all["method"] == m)]["pop_acc"].values[0] for p in all_panels]
-        ax3.plot(xp, vals, "o" + ls, color=col, lw=2.0, label=m)
-    ax3.set_xticks(xp)
-    ax3.set_xticklabels(short_p, fontsize=8.5, fontweight="bold")
-    ax3.set_ylabel("5-Fold Population Accuracy ↑")
-    ax3.set_title("D. Fixed SNP-Count (k) vs. Genetic-Map (cM)\nAcross All 6 Whole-Genome Panels", fontsize=9.8, fontweight="bold")
-    ax3.legend(fontsize=7.5, loc="lower left")
+        s = df_abl[(df_abl["panel"] == pan) & (df_abl["method"] == meth)]
+        ax3.plot(s["min_hap_count"], s["pop_acc"], "o" + ls, color=col, lw=2.0, label=lab)
+    hapla_1kg = df_all[(df_all["panel"] == "1KG_GLOBAL_26") & (df_all["method"] == "hapla-PCA (k=20)")]["pop_acc"].values[0]
+    hapla_hgdp = df_all[(df_all["panel"] == "HGDP_GLOBAL") & (df_all["method"] == "hapla-PCA (k=20)")]["pop_acc"].values[0]
+    ax3.axhline(hapla_1kg, color="#d62728", ls=":", lw=1.5, label=f"1KG-26 hapla-PCA ({hapla_1kg:.3f})")
+    ax3.axhline(hapla_hgdp, color="#9467bd", ls=":", lw=1.5, label=f"HGDP-47 hapla-PCA ({hapla_hgdp:.3f})")
+    ax3.set_xscale("log")
+    ax3.set_xticks([2, 5, 10, 25])
+    ax3.set_xticklabels(["2", "5", "10", "25"])
+    ax3.set_xlabel("Minimum Haplotype Allele Count (min_hap_count)")
+    ax3.set_ylabel("5-Fold Global Population Accuracy ↑")
+    ax3.set_title("D. Global Haplotype Allele-Count Regularization\n(Exact Reproducible Sweep Across Copy Thresholds)", fontsize=9.6, fontweight="bold")
+    ax3.legend(fontsize=7.2, loc="lower right")
     ax3.grid(alpha=0.25)
 
-    # Panel E: Whole-Genome Confounded Null MR FPR (1KG-EUR, 1KG-EAS, HGDP-EURASIA)
     ax4 = fig.add_subplot(gs[1, 1])
     mr_panels = ["1KG_EUR", "1KG_EAS", "HGDP_EURASIA"]
     xm = np.arange(len(mr_panels))
-    for i, (m, c) in enumerate(methods_bar):
-        vals = [df_all[(df_all["panel"] == p) & (df_all["method"] == m)]["mr_null_fpr05"].values[0] for p in mr_panels]
-        ax4.bar(xm + (i - (len(methods_bar) - 1) / 2.0) * w, vals, width=w * 0.9, color=c, label=m, alpha=0.92)
+    mr_bar = methods_bar + [("Oracle Coords", "#333333", "Oracle Coords")]
+    wm = 0.84 / len(mr_bar)
+    for i, (m, c, lab) in enumerate(mr_bar):
+        vals = [df_all[(df_all["panel"] == p) & (df_all["method"] == m)]["mr_score_fpr05"].values[0] for p in mr_panels]
+        ax4.bar(xm + (i - (len(mr_bar) - 1) / 2.0) * wm, vals, width=wm * 0.9, color=c, alpha=0.92)
     ax4.axhline(0.05, color="black", ls="--", lw=1.2)
     ax4.set_xticks(xm)
-    ax4.set_xticklabels(["1KG EUR\n(Latitude MR)", "1KG EAS\n(Latitude MR)", "HGDP Eurasia\n(Latitude MR)"], fontsize=8.5, fontweight="bold")
-    ax4.set_ylabel("Null MR False-Positive Rate (α = 0.05) ↓")
-    ax4.set_title("E. Whole-Genome Confounded Null MR FPR\n(25 Replicates per Panel)", fontsize=9.8, fontweight="bold")
+    ax4.set_xticklabels(["1KG EUR\n(100 MR reps)", "1KG EAS\n(100 MR reps)", "HGDP Eurasia\n(100 MR reps)"], fontsize=8.5, fontweight="bold")
+    ax4.set_ylabel("Calibrated Null MR Score-Test FPR ↓")
+    ax4.set_title("E. Calibrated Null MR FPR (100 Reps/Panel)\n(Black Bar = Oracle Coords Control ~5%)", fontsize=9.6, fontweight="bold")
     ax4.grid(axis="y", alpha=0.25)
 
-    # Panel F: Whole-Genome Wall-Clock Runtime (1KG Global N=2,500, 22 Autosomes)
     ax5 = fig.add_subplot(gs[1, 2])
     sub_rt = df_all[df_all["panel"] == "1KG_GLOBAL_26"].set_index("method")
-    rt_methods = [m for m, _ in methods_bar]
-    rt_cols = [c for _, c in methods_bar]
-    rt_vals = [sub_rt.loc[m, "runtime_s"] for m in rt_methods]
-    y_rt = np.arange(len(rt_methods))
-    ax5.barh(y_rt, rt_vals, color=rt_cols, alpha=0.92)
+    rt_m = [m for m, _, _ in methods_bar]
+    rt_c = [c for _, c, _ in methods_bar]
+    rt_l = [lab for _, _, lab in methods_bar]
+    rt_v = [sub_rt.loc[m, "runtime_s"] for m in rt_m]
+    y_rt = np.arange(len(rt_m))
+    ax5.barh(y_rt, rt_v, color=rt_c, alpha=0.92)
     ax5.set_yticks(y_rt)
-    ax5.set_yticklabels(rt_methods, fontsize=8)
+    ax5.set_yticklabels(rt_l, fontsize=8.5)
     ax5.invert_yaxis()
     ax5.set_xlabel("Wall-Clock Runtime (seconds, 22 Autosomes) ↓")
-    ax5.set_title("F. Whole-Genome Runtime (1KG N=2,500)\nMatrix-Free HSK vs. hapla vs. PBWT-IBD", fontsize=9.8, fontweight="bold")
+    ax5.set_title("F. Whole-Genome Runtime (1KG N=2,496)\nPython HSK vs. Cython hapla vs. Numba PBWT", fontsize=9.6, fontweight="bold")
     ax5.grid(axis="x", alpha=0.25)
 
     fig.suptitle(
-        "Experiment 6: Whole-Genome (22 Autosomes) 1000 Genomes + HGDP Benchmark vs. Modern Haplotype Competitors",
+        "Experiment 6: Unified Fixed-Setting Whole-Genome (22 Autosomes) 1000 Genomes + HGDP Benchmark",
         fontsize=12.5,
         fontweight="bold",
         y=0.98,

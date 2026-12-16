@@ -132,10 +132,10 @@ def run_single(
     pcs_rare, _ = kernel_pca_from_gram(K_rare, n_components=n_comp)
     embeddings["Rare-SNP PCA (WGS)"] = pcs_rare
 
-    # 2. Single-scale & Multi-scale Structured Haplotype Kernels (Common SNPs ONLY!)
+    # 2. Single-scale & Multi-scale Structured Haplotype Kernels (consistent non-overlapping stride=k!)
     for k in [10, 20, 40]:
         K_k, _ = haplotype_spectrum_grm(
-            H_arr, window_size=k, stride=max(1, k // 2), standardize=True, min_hap_count=2
+            H_arr, window_size=k, stride=k, standardize=True, min_hap_count=2
         )
         embeddings[f"HSK-{k} (Common)"] = kernel_pca_from_gram(K_k, n_components=n_comp)[0]
 
@@ -197,19 +197,23 @@ def run_single(
         row["patch_lambda_all"] = g_patch["lambda_gc_all"]
         row["nl_lambda_all"] = g_nl["lambda_gc_all"]
 
-        # Null MR (beta_xy = 0.0) & True Causal MR (beta_xy = 0.30)
+        # Calibrated Null MR (beta_xy = 0.0, 100 replicates) & True Causal MR (beta_xy = 0.30, 50 replicates)
         mr_null = evaluate_confounded_mr(
             D_eval, mafs_eval, cohort.deme_ids, env_grad, cov,
-            true_beta_xy=0.0, n_instruments=15, n_replicates=15, seed=seed + 100
+            true_beta_xy=0.0, n_instruments=15, n_replicates=100, seed=seed + 100
         )
         mr_caus = evaluate_confounded_mr(
             D_eval, mafs_eval, cohort.deme_ids, env_grad, cov,
-            true_beta_xy=0.30, n_instruments=15, n_replicates=15, seed=seed + 200
+            true_beta_xy=0.30, n_instruments=15, n_replicates=50, seed=seed + 200
         )
-        row["mr_null_abs_bias"] = mr_null["mr_gwas_abs_bias"]
-        row["mr_null_fpr05"] = mr_null["mr_gwas_fpr05"]
-        row["mr_causal_abs_bias"] = mr_caus["mr_gwas_abs_bias"]
-        row["mr_causal_power"] = mr_caus["mr_gwas_reject0_rate"]
+        row["mr_n_valid"] = mr_null["mr_n_valid"]
+        row["mr_n_attempted"] = mr_null["mr_n_attempted"]
+        row["mr_null_mae"] = mr_null["mr_score_mae"]
+        row["mr_null_signed_bias"] = mr_null["mr_score_signed_bias"]
+        row["mr_null_fpr05"] = mr_null["mr_score_fpr05"]
+        row["mr_null_ivw_fpr05"] = mr_null["mr_ivw_fpr05"]
+        row["mr_causal_mae"] = mr_caus["mr_score_mae"]
+        row["mr_causal_power"] = mr_caus["mr_score_reject0_rate"]
 
         rows.append(row)
 
@@ -222,12 +226,19 @@ def main() -> None:
     parser.add_argument("--wmk-alpha", type=float, default=20.0)
     parser.add_argument("--wgh-gamma", type=float, default=20.0)
     parser.add_argument("--seeds", type=int, nargs="+", default=[42, 101, 202])
+    parser.add_argument("--replot-only", action="store_true", help="Regenerate Figure 2 from existing CSVs")
     args = parser.parse_args()
 
     out_dir = ROOT / "results"
     out_dir.mkdir(parents=True, exist_ok=True)
-
     regimes = ["SteppingStone", "Islands", "Hierarchical", "Admixture"]
+
+    if args.replot_only:
+        df_mean = pd.read_csv(out_dir / "exp2_multiregime_mean.csv")
+        df_std = pd.read_csv(out_dir / "exp2_multiregime_std.csv")
+        make_exp2_figure(df_mean, df_std, regimes, out_dir / "exp2_multiregime_summary.png")
+        print(f"Replotted Figure 2 to {out_dir / 'exp2_multiregime_summary.png'}")
+        return
     all_rows = []
     print(f"=== Running Experiment 2: 4 Regimes x {len(args.seeds)} Seeds (WMK alpha={args.wmk_alpha}, WGH gamma={args.wgh_gamma}) ===", flush=True)
     for regime in regimes:
@@ -247,9 +258,13 @@ def main() -> None:
         "grad_causal_power",
         "patch_lambda_all",
         "nl_lambda_all",
-        "mr_null_abs_bias",
+        "mr_n_valid",
+        "mr_n_attempted",
+        "mr_null_mae",
+        "mr_null_signed_bias",
         "mr_null_fpr05",
-        "mr_causal_abs_bias",
+        "mr_null_ivw_fpr05",
+        "mr_causal_mae",
         "mr_causal_power",
     ]
     method_order = [
@@ -277,9 +292,9 @@ def main() -> None:
     pd.set_option("display.max_columns", 20)
     pd.set_option("display.width", 180)
     for reg in regimes:
-        print(f"\n=== REGIME: {reg} (Mean across {len(args.seeds)} seeds) ===", flush=True)
+        print(f"\n=== REGIME: {reg} (Mean across {len(args.seeds)} seeds; 100 null MR reps/seed) ===", flush=True)
         sub = df_mean[df_mean["regime"] == reg].set_index("method").reindex(method_order).reset_index()
-        cols = ["method", "spatial_r2", "deme_knn_acc", "grad_lambda_all", "nl_lambda_all", "grad_causal_power", "mr_null_abs_bias", "mr_null_fpr05", "mr_causal_power"]
+        cols = ["method", "spatial_r2", "deme_knn_acc", "grad_lambda_all", "nl_lambda_all", "grad_causal_power", "mr_null_mae", "mr_null_fpr05", "mr_null_ivw_fpr05", "mr_n_valid", "mr_causal_power"]
         print(sub[cols].to_string(index=False, float_format=lambda x: f"{x:.3f}"), flush=True)
 
     make_exp2_figure(df_mean, df_std, regimes, out_dir / "exp2_multiregime_summary.png")
@@ -296,25 +311,25 @@ def make_exp2_figure(
         "Common-SNP PCA",
         "Rare-SNP PCA (WGS)",
         "HSK-20 (Common)",
+        "HSK-40 (Common)",
         "MS-HSK (1,10,30)",
-        "WMK-20 (Sharp)",
         "RBF-KPCA (SNPs)",
         "Isomap (SNPs)",
         "UMAP (SNP PCs)",
-        "UMAP (MS-HSK)",
         "Autoencoder (SNP PCs)",
+        "Oracle Coords",
     ]
     colors = [
         "#ff7f0e",  # Common-SNP PCA
         "#2ca02c",  # Rare-SNP PCA
-        "#1f77b4",  # HSK-20
+        "#6baed6",  # HSK-20
+        "#08519c",  # HSK-40 (now explicitly plotted!)
         "#0b3c5d",  # MS-HSK
-        "#17becf",  # WMK-20 Sharp
         "#9467bd",  # RBF-KPCA
         "#bcbd22",  # Isomap
         "#8c564b",  # UMAP SNPs
-        "#d62728",  # UMAP MS-HSK
         "#e377c2",  # Autoencoder
+        "#333333",  # Oracle Coords (negative control)
     ]
 
     fig, axes = plt.subplots(2, 2, figsize=(16, 11), dpi=150)
@@ -323,8 +338,8 @@ def make_exp2_figure(
     panels = [
         ("deme_knn_acc", "A. Fine-Scale Deme Classification Accuracy (5-Fold k-NN)", "Accuracy ↑", None),
         ("grad_lambda_all", "B. Confounded GWAS Inflation — Smooth Gradient", "Genomic Inflation λ_GC (ideal = 1.0) ↓", 1.0),
-        ("nl_lambda_all", "C. Confounded GWAS Inflation — Non-Linear Radial Confounder", "Genomic Inflation λ_GC (ideal = 1.0) ↓", 1.0),
-        ("mr_null_fpr05", "D. Null Mendelian Randomization False-Positive Rate (α = 0.05)", "MR FPR (ideal = 0.05) ↓", 0.05),
+        ("nl_lambda_all", "C. Confounded GWAS Inflation — Non-Linear Confounder", "Genomic Inflation λ_GC (ideal = 1.0) ↓", 1.0),
+        ("mr_null_fpr05", "D. Calibrated Null MR Score-Test FPR (α = 0.05; 300 reps/regime)", "MR FPR (ideal = 0.05) ↓", 0.05),
     ]
 
     x = np.arange(len(regimes))
@@ -349,6 +364,16 @@ def make_exp2_figure(
         ax.set_xticklabels(regimes, fontsize=9.5, fontweight="bold")
         ax.set_ylabel(ylabel, fontsize=9.5)
         ax.set_title(title, fontsize=10.5, fontweight="bold")
+        if col == "grad_lambda_all":
+            ax.set_ylim(0.85, 2.08)
+            ax.annotate("AE: 2.95±2.9", xy=(2 + (8 - 4.5) * width, 2.04), xytext=(1.55, 1.88),
+                        fontsize=7.5, color="#b2182b", fontweight="bold",
+                        arrowprops=dict(arrowstyle="->", color="#b2182b", lw=0.9))
+        elif col == "nl_lambda_all":
+            ax.set_ylim(0.85, 2.25)
+            ax.annotate("Oracle 2D linear:\n4.50 (non-linear env)", xy=(2 + (9 - 4.5) * width, 2.22), xytext=(1.55, 1.93),
+                        fontsize=7.3, color="#222222", fontweight="bold",
+                        arrowprops=dict(arrowstyle="->", color="#222222", lw=0.9))
         ax.grid(axis="y", alpha=0.25)
 
     handles, labels = axes[0, 0].get_legend_handles_labels()

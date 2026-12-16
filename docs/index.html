@@ -551,20 +551,20 @@
 
     <div class="kpi-grid">
       <div class="kpi">
-        <div class="kpi-val">98% of ARG Oracle</div>
-        <div class="kpi-label">Common-SNP <code class="inline">HSK-40</code> recovers 98% of the optimal time-truncated true ARG (<code class="inline">R²=0.737</code> vs <code class="inline">0.751</code>) without ARG inference.</div>
+        <div class="kpi-val">97.6% of ARG Oracle</div>
+        <div class="kpi-label">Non-overlapping common-SNP <code class="inline">HSK-40</code> recovers 97.6% of the optimal time-truncated true ARG (<code class="inline">R&sup2;=0.733</code> vs <code class="inline">0.751</code>) without ARG inference.</div>
       </div>
       <div class="kpi">
-        <div class="kpi-val">86.7% / 459 km</div>
-        <div class="kpi-label">Highest accuracy across 47 global HGDP populations (<code class="inline">HSK-0.10cM</code>) and lowest global 1KG-26 error (<code class="inline">915 km</code>).</div>
+        <div class="kpi-val">88.3% &bull; 86.5% HGDP</div>
+        <div class="kpi-label">Fixed <code class="inline">p&ge;0.5%</code> <code class="inline">HSK</code> leads HGDP Eurasia (<code class="inline">88.3%</code>, F1 <code class="inline">83.8%</code>), HGDP Global (<code class="inline">86.5% / 448 km</code>), and global 1KG-26 error (<code class="inline">915 km</code>).</div>
       </div>
       <div class="kpi">
-        <div class="kpi-val">0–4.5% MR FPR</div>
-        <div class="kpi-label">Near-nominal null Mendelian Randomization FPR on real 22-autosome EUR, EAS &amp; HGDP Eurasia (vs 21–100% for sharing/AE/rare-PCA).</div>
+        <div class="kpi-val">3.8–5.8% Oracle MR</div>
+        <div class="kpi-label">Calibrated Allele-Score MR (<code class="inline">r&sup2;&lt;0.01</code>, 100% valid): <code class="inline">HSK</code> slashes fine-scale MR FPR (<code class="inline">57.2%&rarr;5.8%</code> chr22 map; <code class="inline">35.0%&rarr;7.7%</code> stepping-stone).</div>
       </div>
       <div class="kpi">
-        <div class="kpi-val">23.4s &bull; 369 MB</div>
-        <div class="kpi-label">Matrix-free sparse <code class="inline">HSK-SVD</code> scales linearly at <code class="inline">O(N<sup>1.03</sup>)</code> for 50,000 diploids (52&times; less RAM than a dense Gram matrix).</div>
+        <div class="kpi-val">17.4s &bull; 5.0 GB RSS</div>
+        <div class="kpi-label">Matrix-free <code class="inline">HSK-SVD</code> scales at <code class="inline">O(N<sup>1.04</sup>)</code> for 50k diploids (<code class="inline">369 MB</code> CSR, <code class="inline">5.03 GB</code> whole-process RSS vs <code class="inline">19.1 GB</code> dense Gram).</div>
       </div>
     </div>
   </section>
@@ -661,8 +661,8 @@
         <rect x="553" y="168" width="203" height="70" rx="6" fill="#eff6ff" stroke="#3b82f6"/>
         <text x="654" y="186" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e3a8a">Biobank Scaling</text>
         <text x="654" y="203" text-anchor="middle" font-size="10" fill="#1e40af">&bull; Strictly PSD kernel K = Z Z^T / P</text>
-        <text x="654" y="218" text-anchor="middle" font-size="10" fill="#1e40af">&bull; Runtime O(N^1.03) &bull; RAM O(N&middot;W)</text>
-        <text x="654" y="232" text-anchor="middle" font-size="9.5" fill="#1e40af">50k diploids: 23.4s, 369 MB</text>
+        <text x="654" y="218" text-anchor="middle" font-size="10" fill="#1e40af">&bull; Runtime O(N^1.04) &bull; RAM O(N&middot;W)</text>
+        <text x="654" y="232" text-anchor="middle" font-size="9.5" fill="#1e40af">50k diploids: 17.4s, 369 MB CSR</text>
 
         <!-- Arrow 3->4 -->
         <line x1="774" y1="135" x2="809" y2="135" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
@@ -674,15 +674,15 @@
 
         <rect x="829" y="80" width="185" height="46" rx="6" fill="#fff" stroke="#99f6e4"/>
         <text x="921" y="99" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">Fine-Scale Structure</text>
-        <text x="921" y="115" text-anchor="middle" font-size="9.8" fill="#475569">EUR 91% &bull; EAS 93% &bull; HGDP 87%</text>
+        <text x="921" y="115" text-anchor="middle" font-size="9.8" fill="#475569">EUR 89.5% &bull; AFR 97.6% &bull; HGDP 88.3%</text>
 
         <rect x="829" y="136" width="185" height="46" rx="6" fill="#fff" stroke="#99f6e4"/>
         <text x="921" y="155" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">GWAS Calibration</text>
         <text x="921" y="171" text-anchor="middle" font-size="9.8" fill="#475569">&lambda;_GC &approx; 1.00 &bull; No Power Loss</text>
 
         <rect x="829" y="192" width="185" height="46" rx="6" fill="#fff" stroke="#99f6e4"/>
-        <text x="921" y="211" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">MR Confounding Control</text>
-        <text x="921" y="227" text-anchor="middle" font-size="9.8" fill="#475569">Nominal Null FPR (0–4.5%)</text>
+        <text x="921" y="211" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">Calibrated MR Control</text>
+        <text x="921" y="227" text-anchor="middle" font-size="9.8" fill="#475569">Nominal Null FPR (2–7%)</text>
       </svg>
       <div class="diagram-caption">
         <strong>Why inverse-frequency standardization matters:</strong> Without <code class="inline">1/&radic;(2p(1&minus;p))</code> weighting, raw exact-match haplotype counts or mismatch kernels (<code class="inline">WMK</code>) remain diluted by common ancestral haplotypes. Standardization upweights rare, geographically localized young haplotypes by <code class="inline">+0.16 R²</code>.
@@ -699,7 +699,7 @@
       <div class="card">
         <h3>Why Structured Kernels Beat Non-Linear Embeddings for GWAS/MR</h3>
         <p style="font-size:0.92rem;color:var(--muted);margin-bottom:0;">
-          Applying <code class="inline">UMAP</code>, <code class="inline">Isomap</code>, <code class="inline">RBF-KPCA</code>, or <code class="inline">Autoencoders</code> to flat SNP dosages can improve 2D visual separation, yet fails—and frequently backfires—when used as OLS covariates in GWAS or Mendelian Randomization (up to <strong>92–100% null MR FPR</strong>). Linear spectral PCs of <em>structured</em> haplotype kernels preserve continuous geographic geometry and linear orthogonality.
+          Applying <code class="inline">UMAP</code>, <code class="inline">Isomap</code>, <code class="inline">RBF-KPCA</code>, or <code class="inline">Autoencoders</code> to flat SNP dosages can improve 2D visual separation, yet in our tested configurations fails—and frequently backfires—when used as OLS covariates in GWAS or Mendelian Randomization (up to <strong>71.7% calibrated null MR FPR</strong> for autoencoders). Linear spectral PCs of <em>structured</em> haplotype kernels preserve continuous geographic geometry and linear orthogonality.
         </p>
       </div>
     </div>
@@ -828,9 +828,10 @@
               <option value="pop_acc">5-Fold Population Accuracy (%) &uarr;</option>
               <option value="pop_macro_f1">5-Fold Macro-F1 (%) &uarr;</option>
               <option value="median_km">Median Geographic Error (km) &darr;</option>
+              <option value="site_heldout_median_km">Held-Out-Site Error (GroupKFold km) &darr;</option>
               <option value="geo_r2">Geographic Coordinate R&sup2; &uarr;</option>
               <option value="lat_lambda_all">GWAS Inflation &lambda;_GC (ideal 1.0) &darr;</option>
-              <option value="mr_null_fpr05">Null MR False-Positive Rate (%) &darr;</option>
+              <option value="mr_score_fpr05">Calibrated Null MR Score-Test FPR (%) &darr;</option>
               <option value="runtime_s">Wall-Clock Runtime (s, 22 Chr) &darr;</option>
             </select>
           </div>
@@ -838,16 +839,18 @@
 
         <div id="wgChart" class="bar-chart"></div>
         <div class="legend">
-          <span class="legend-item"><span class="swatch" style="background:#0f766e;"></span>HSK-cM (Genetic Map)</span>
-          <span class="legend-item"><span class="swatch" style="background:#2563eb;"></span>HSK-k (Fixed SNPs)</span>
+          <span class="legend-item"><span class="swatch" style="background:#0f766e;"></span>HSK-cM (Genetic Map, p&ge;0.5%)</span>
+          <span class="legend-item"><span class="swatch" style="background:#2563eb;"></span>HSK-k (Fixed SNPs, p&ge;0.5%)</span>
           <span class="legend-item"><span class="swatch" style="background:#dc2626;"></span>hapla-PCA</span>
           <span class="legend-item"><span class="swatch" style="background:#7c3aed;"></span>hapla-HSM (Sharing)</span>
           <span class="legend-item"><span class="swatch" style="background:#92400e;"></span>PBWT-IBD</span>
           <span class="legend-item"><span class="swatch" style="background:#ea580c;"></span>Common-SNP PCA</span>
-          <span class="legend-item"><span class="swatch" style="background:#16a34a;"></span>30&times; Rare-SNP PCA</span>
+          <span class="legend-item"><span class="swatch" style="background:#16a34a;"></span>Thinned 30&times; Rare PCA</span>
+          <span class="legend-item"><span class="swatch" style="background:#334155;"></span>Oracle Coords (MR Control)</span>
         </div>
         <div id="wgInsight" class="insight-box"></div>
         <div class="table-wrap" id="wgTable"></div>
+        <div class="table-wrap" id="wgOosTable" style="margin-top:1.15rem;"></div>
       </div>
 
       <!-- TAB 2: 4-REGIME SIMULATIONS -->
@@ -878,6 +881,7 @@
           <span class="legend-item"><span class="swatch" style="background:#ea580c;"></span>Common-SNP PCA</span>
           <span class="legend-item"><span class="swatch" style="background:#16a34a;"></span>WGS Rare-SNP PCA</span>
           <span class="legend-item"><span class="swatch" style="background:#9333ea;"></span>Non-Linear Embeddings (RBF-KPCA / Isomap / UMAP / AE)</span>
+          <span class="legend-item"><span class="swatch" style="background:#334155;"></span>Oracle Coords (Negative Control)</span>
         </div>
         <div id="simInsight" class="insight-box"></div>
       </div>
@@ -920,7 +924,7 @@
             <h3 style="font-size:1.05rem;margin-bottom:0.4rem;">Empirical Scaling on Mosaic Human Haplotypes (20k SNPs, k=40)</h3>
             <div class="table-wrap" id="scaleTable"></div>
             <div class="insight-box" style="margin-top:0.85rem;">
-              On real 1000G <code class="inline">chr22</code> (<code class="inline">N=2,504</code>), matrix-free Lanczos <code class="inline">HSK-40</code> achieves <strong>subspace canonical correlation = 1.000000</strong> vs dense Gram eigendecomposition while running <strong>6.4&times; faster</strong> (<code class="inline">1.29s</code> vs <code class="inline">8.30s</code>). Empirical runtime exponent for randomized <code class="inline">HSK-SVD</code> is <strong>O(N<sup>1.03</sup>)</strong>.
+              On real 1000G <code class="inline">chr22</code> (<code class="inline">N=2,504</code>, 32,406 SNPs), matrix-free <strong>Lanczos</strong> <code class="inline">HSK-40</code> achieves exact <strong>subspace canonical correlation = 1.000000</strong> vs dense Gram eigendecomposition while running <strong>4.0&times; faster</strong> (<code class="inline">1.32s</code> vs <code class="inline">5.25s</code>); 6-iter <code class="inline">rSVD</code> runs in <code class="inline">2.20s</code> (<code class="inline">0.9891</code> fidelity). Empirical runtime scaling for <code class="inline">rSVD</code> is <strong>O(N<sup>1.04</sup>)</strong>, with whole-process peak RSS (measured in isolated subprocesses including the 1.91 GB input array + donor cache) reaching <code class="inline">5.03 GB</code> at <code class="inline">N=50,000</code>—nearly 4&times; below the <code class="inline">19.1 GB</code> dense Gram matrix alone.
             </div>
           </div>
           <div class="card" style="background:var(--surface-alt);box-shadow:none;">
@@ -962,25 +966,25 @@
     <h2>4. Publication Figures</h2>
     <p class="section-lead">Click any figure to inspect full resolution. All figures are embedded in the <a href="manuscript.pdf" target="_blank" rel="noopener">compiled PDF manuscript</a>.</p>
     <div class="fig-grid">
-      <div class="fig-card" data-src="assets/exp1_timescale_bandwidth.png" data-cap="Figure 1: Timescale RV alignment between HSK-k and time-truncated true ARGs, standardization ablation, and WMK/WGH bandwidth sweep.">
+      <div class="fig-card" data-src="assets/exp1_timescale_bandwidth.png" data-cap="Figure 1: Non-overlapping HSK-k vs time-truncated true ARG eGRM (with explicit negative-R2 annotation at T<=25,50), Oppong equal-window vs allele-count standardization ablation, and WMK/WGH sweeps.">
         <img src="assets/exp1_timescale_bandwidth.png" alt="Figure 1: Timescale alignment and bandwidth sweep" loading="lazy"/>
-        <div class="fig-card-body"><h4>Figure 1 &mdash; Timescale Filter &amp; Bandwidths</h4><p>HSK-k vs time-truncated true ARG eGRM, standardization (+0.16 R&sup2;), and WMK/WGH sweeps.</p></div>
+        <div class="fig-card-body"><h4>Figure 1 &mdash; Timescale Filter &amp; Bandwidths</h4><p>HSK-k vs time-truncated ARG eGRM, Oppong equal-window ablation, and WMK/WGH sweeps.</p></div>
       </div>
-      <div class="fig-card" data-src="assets/exp2_multiregime_summary.png" data-cap="Figure 2: Multi-regime, multi-seed benchmark across SteppingStone, Islands, Hierarchical Tree, and Recent Admixture (3 seeds each).">
+      <div class="fig-card" data-src="assets/exp2_multiregime_summary.png" data-cap="Figure 2: Multi-regime, multi-seed benchmark across SteppingStone, Islands (harmonic non-linear confounder), Hierarchical Tree, and Admixture (300 calibrated null MR tests/regime; black bar = Oracle Coords control).">
         <img src="assets/exp2_multiregime_summary.png" alt="Figure 2: Multi-regime benchmark" loading="lazy"/>
-        <div class="fig-card-body"><h4>Figure 2 &mdash; 4-Regime Simulation Suite</h4><p>HSK vs SNP PCA, WGS rare PCA, and non-linear embeddings (RBF-KPCA, Isomap, UMAP, Autoencoder).</p></div>
+        <div class="fig-card-body"><h4>Figure 2 &mdash; 4-Regime Calibrated MR Suite</h4><p>HSK-20 &amp; HSK-40 vs WGS rare PCA, tested non-linear embeddings, and Oracle Coords negative control.</p></div>
       </div>
-      <div class="fig-card" data-src="assets/exp5_cm_vs_k_variable_recomb.png" data-cap="Figure 3: Fixed SNP-count (k) vs genetic-map (cM) windowing and PBWT-IBD under the real GRCh38 chr22 human recombination map.">
+      <div class="fig-card" data-src="assets/exp5_cm_vs_k_variable_recomb.png" data-cap="Figure 3: 10-seed real GRCh38 chr22 variable recombination map benchmark: HSK-0.20cM beats fixed HSK-k=40 (+0.0128, 9/10 seeds) and equal-wt (+0.0083, 9/10 seeds), matching True ARG(T<=200) and Oracle MR (5.8% FPR).">
         <img src="assets/exp5_cm_vs_k_variable_recomb.png" alt="Figure 3: Variable recombination map cM vs k" loading="lazy"/>
-        <div class="fig-card-body"><h4>Figure 3 &mdash; Genetic-Map (cM) vs Fixed-k</h4><p>Real human chr22 hotspots &amp; coldspots: HSK-0.20cM beats fixed-k, PBWT-IBD, and True ARG(T&le;200).</p></div>
+        <div class="fig-card-body"><h4>Figure 3 &mdash; 10-Seed Genetic-Map (cM) vs Fixed-k</h4><p>Real chr22 hotspots &amp; coldspots: HSK-0.20cM beats fixed-k &amp; equal-wt, matching True ARG(T&le;200).</p></div>
       </div>
-      <div class="fig-card" data-src="assets/exp6_wholegenome_1kg_hgdp.png" data-cap="Figure 4: Whole-genome (22 autosomes) 1000 Genomes (N=2,496) + HGDP (N=768) benchmark vs hapla-PCA, hapla-HSM, and PBWT-IBD.">
+      <div class="fig-card" data-src="assets/exp6_wholegenome_1kg_hgdp.png" data-cap="Figure 4: Unified fixed-setting whole-genome (22 autosomes) 1000 Genomes (N=2,496) + HGDP (N=768) benchmark vs hapla-PCA, hapla-HSM, PBWT-IBD, Thinned 30x Rare PCA, and Oracle Coords MR control.">
         <img src="assets/exp6_wholegenome_1kg_hgdp.png" alt="Figure 4: Whole-genome 1000G and HGDP benchmark" loading="lazy"/>
-        <div class="fig-card-body"><h4>Figure 4 &mdash; Whole-Genome 1000G + HGDP</h4><p>All 22 autosomes (N=3,264): HSK vs hapla, PBWT-IBD, 30&times; rare PCA, and global &ge;0.5% regularization.</p></div>
+        <div class="fig-card-body"><h4>Figure 4 &mdash; Unified Whole-Genome 1000G + HGDP</h4><p>Fixed p&ge;0.5% settings across all 22 autosomes (N=3,264), min_hap_count sweep &amp; 100-rep calibrated MR.</p></div>
       </div>
-      <div class="fig-card" data-src="assets/exp4_scalability.png" data-cap="Figure 5: Matrix-free sparse HSK-SVD exactness and linear O(N^1.03) scaling up to N=50,000 diploids.">
+      <div class="fig-card" data-src="assets/exp4_scalability.png" data-cap="Figure 5: Matrix-free sparse HSK-SVD exactness (Lanczos 1.000000, rSVD 0.9891), linear O(N^1.04) scaling, and CSR storage (369 MB) vs whole-process peak RSS (5.03 GB) vs 19.1 GB dense Gram at N=50,000.">
         <img src="assets/exp4_scalability.png" alt="Figure 5: Biobank scalability" loading="lazy"/>
-        <div class="fig-card-body"><h4>Figure 5 &mdash; Biobank Scalability (N &rarr; 50k)</h4><p>Matrix-free sparse SVD: 23.4s &amp; 369 MB RAM at 50,000 diploids vs 19.1 GB dense Gram.</p></div>
+        <div class="fig-card-body"><h4>Figure 5 &mdash; Biobank Scaling &amp; Whole-Process RSS</h4><p>Matrix-free SVD at N=50k: 17.4s, 369 MB CSR, 5.03 GB peak RSS vs 19.1 GB dense Gram.</p></div>
       </div>
     </div>
   </section>
@@ -1021,22 +1025,20 @@ from haplokernel.kernels import haplotype_spectrum_svd_multichrom
 # hap_list: list of per-chromosome uint8 arrays, each shape (N_unrelated, 2, M_chr) in {0, 1}
 #           filtered to common phased SNPs (MAF &gt;= 0.05)
 # cm_list:  list of per-chromosome float64 arrays, each shape (M_chr,) in centiMorgans
-n_ind = hap_list[0].shape[0]
-min_hap_count = max(2, int(round(0.01 * n_ind)))  # universal &gt;= 0.5% haplotype frequency floor
-
 pcs, n_features = haplotype_spectrum_svd_multichrom(
     hap_list,
     n_components=10,
     cm_pos_list=cm_list,
     window_cm=0.10,               # 0.10–0.20 cM equalizes recombination clock
-    step_cm=0.10,                 # non-overlapping windows (fast); 0.05 for 50% overlap
+    step_cm=0.10,                 # non-overlapping windows
     standardize=True,             # 1/sqrt(2p(1-p)) weighting (essential!)
-    min_hap_count=min_hap_count,
+    min_hap_freq=0.005,           # universal &gt;= 0.5% haplotype frequency floor
+    window_weighting="allele_count",  # or "equal" (Oppong et al. 2022 block weighting)
     solver="randomized",          # "lanczos" for machine-precision exactness (N &lt;= 5k)
     n_iter=6,
     seed=42,
 )
-# Use `pcs` directly as linear covariates in GWAS (OLS/LMM) or Mendelian Randomization!</pre>
+# Use `pcs` directly as linear covariates in joint cohort GWAS (OLS/LMM) or MR!</pre>
         </div>
       </div>
 
@@ -1083,39 +1085,39 @@ bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.b
 
     <div class="grid-3">
       <div class="caveat critical">
-        <h3>1. Always Apply a &ge;0.5% Haplotype Frequency Floor on Global Cohorts</h3>
+        <h3>1. Always Apply a &ge;0.5% Haplotype Frequency Floor</h3>
         <p>
-          Keeping raw doubleton haplotypes (<code class="inline">min_hap_count=2</code>) across multi-continental datasets allows cryptic pairs and bottlenecked isolates to hijack top PCs under <code class="inline">1/&radic;(2p(1&minus;p))</code> scaling (dropping 1KG-Global accuracy from 88.7% to 75.7%). Always set <code class="inline">min_hap_count = max(2, int(0.01 * N))</code>.
-        </p>
-      </div>
-      <div class="caveat">
-        <h3>2. Phased Input &amp; Switch-Error Ceiling</h3>
-        <p>
-          <code class="inline">HSK</code> requires phased haplotypes (routine in SHAPEIT5/Eagle2 imputed cohorts). At typical human phasing switch-error rates (0.5–1.0%), <code class="inline">HSK-10/20/40</code> barely degrade; if phasing is noisy (SER &ge; 5%), avoid long windows (<code class="inline">k &ge; 40</code>) and stay at <code class="inline">k=10–20</code> or <code class="inline">0.05–0.10 cM</code>.
-        </p>
-      </div>
-      <div class="caveat tip">
-        <h3>3. Prefer Genetic-Map (cM) Windows Over Long Fixed-k</h3>
-        <p>
-          Across recombination hotspots—especially in high-diversity African cohorts—fixed <code class="inline">k=40</code> windows span erratic genetic distances and distort geography (1,960 km in 1KG-AFR). Genetic-map <code class="inline">HSK-0.10/0.20cM</code> preserves both 97.9% accuracy and 669 km geography. Never let windows cross chromosome boundaries.
+          Keeping raw doubleton haplotypes (<code class="inline">min_hap_count=2</code>) across multi-continental cohorts allows cryptic pairs and bottlenecked isolates to hijack top PCs under <code class="inline">1/&radic;(2p(1&minus;p))</code> scaling (degrading 1KG-Global error from 915 km to 1,724 km and HGDP-Global <code class="inline">HSK-0.10cM</code> from 84.9% to 78.6%). Always pass <code class="inline">min_hap_freq=0.005</code>.
         </p>
       </div>
       <div class="caveat critical">
-        <h3>4. Don't Use UMAP, Autoencoders, or Raw Sharing (HSM) as MR Covariates</h3>
+        <h3>2. Joint Cohort Adjustment vs. Out-of-Sample Projection</h3>
         <p>
-          While <code class="inline">UMAP(HSK)</code> makes crisp 2D maps and <code class="inline">hapla-HSM</code> excels at discrete clustering, non-linear embeddings and heavy-tailed sharing profiles distort continuous environmental clines and inflate null MR FPR (21–100%). Use <strong>linear spectral PCs</strong> of <code class="inline">HSK</code> (or <code class="inline">hapla-PCA</code>) in regressions.
-        </p>
-      </div>
-      <div class="caveat">
-        <h3>5. Remove Close Relatives Before Computing PCs</h3>
-        <p>
-          First- and second-degree relatives share megabase-scale haplotypes and will dominate top <code class="inline">HSK</code> eigenvectors. Fit <code class="inline">HSK-SVD</code> on an unrelated subset (as in our gnomAD HQ unrelated filter) and project related samples onto the resulting haplotype loadings if needed.
+          <code class="inline">HSK</code> excels in <strong>joint transductive cohort adjustment</strong> (computing PCs across the analyzed GWAS/MR cohort). Under strict out-of-sample projection onto frozen small-reference loadings (<code class="inline">HSKProjector</code>), high-dimensional PCA shrinkage (Lee et al., 2010) and out-of-vocabulary haplotypes cause <code class="inline">HSK (OOS)</code> to trail <code class="inline">Common-SNP PCA (OOS)</code> (see Explorer Table 1).
         </p>
       </div>
       <div class="caveat tip">
-        <h3>6. Pure-Python Encoder vs. Biobank Whole-Genome Speed</h3>
+        <h3>3. Prefer Genetic-Map (cM) Windows &amp; Check Weighting</h3>
         <p>
-          Our matrix-free SVD scales linearly at <code class="inline">O(N<sup>1.03</sup>)</code>, while the window bit-packer is currently pure Python/NumPy (~5–10s per continental 22-chr panel; 47s at N=2,496). For 500k-sample whole-genome biobanks, use <code class="inline">solver="randomized"</code>, non-overlapping windows, or compile the window encoder to Cython/C.
+          Across recombination hotspots, genetic-map <code class="inline">HSK-0.10/0.20cM</code> outperforms fixed <code class="inline">k=40</code> (<code class="inline">+0.0128</code> R&sup2;, 9/10 seeds) and prevents African hotspot distortion (<code class="inline">554 km</code> vs <code class="inline">1,092 km</code>). Use <code class="inline">window_weighting="equal"</code> (Oppong et al., 2022) when cross-site geographic interpolation is prioritized (<code class="inline">848 km</code> held-out-site HGDP Global).
+        </p>
+      </div>
+      <div class="caveat critical">
+        <h3>4. Avoid Tested Non-Linear SNP Embeddings &amp; HSM in MR</h3>
+        <p>
+          While <code class="inline">hapla-HSM</code> excels at discrete clustering, heavy-tailed sharing profiles distort continuous environmental clines and inflate calibrated null MR FPR (<code class="inline">18%</code> on real 1KG-EAS and HGDP-Eurasia latitude traits). Use <strong>linear spectral PCs</strong> of <code class="inline">HSK</code> (or <code class="inline">hapla-PCA</code>) as regression covariates.
+        </p>
+      </div>
+      <div class="caveat">
+        <h3>5. Phased Input, Switch Error &amp; Relatedness</h3>
+        <p>
+          <code class="inline">HSK</code> requires phased haplotypes and unrelated individuals for fitting PCs. At typical SHAPEIT5/Eagle2 switch-error rates (0.5–1.0%), <code class="inline">HSK-10/20/40</code> barely degrade; if phasing is noisy (SER &ge; 5%), avoid <code class="inline">k &ge; 40</code> and stay at <code class="inline">k=10–20</code> or <code class="inline">0.05–0.10 cM</code>.
+        </p>
+      </div>
+      <div class="caveat tip">
+        <h3>6. Pure-Python Encoder vs. Biobank Speed &amp; Real Phenotypes</h3>
+        <p>
+          Matrix-free SVD scales at <code class="inline">O(N<sup>1.04</sup>)</code> (<code class="inline">17.4s</code>, <code class="inline">5.03 GB</code> peak RSS at N=50k on 20k SNPs), while our pure-Python encoder runs slower than Cython <code class="inline">hapla</code> (<code class="inline">48–80s</code> vs <code class="inline">7–10s</code> across 22 autosomes at N=2,496). Note also that real-data GWAS/MR tests use simulated latitude traits rather than measured complex phenotypes.
         </p>
       </div>
     </div>
@@ -1155,7 +1157,7 @@ bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.b
   function updateTimescale() {
     const idx = parseInt(kSlider.value, 10);
     const k = ks[idx];
-    const row = D.hsk_std_ablation.find(r => r.k === k && r.standardized === true);
+    const row = D.hsk_std_ablation.find(r => r.k === k && r.standardized === true && r.weighting === 'allele_count');
     const rvRow = D.rv_grid.values[idx];
     const rv100 = rvRow[2]; // T<=100
     const rvInf = rvRow[6]; // T<=Inf
@@ -1209,67 +1211,83 @@ bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.b
   const wgMetricSel = document.getElementById('wgMetric');
 
   const WG_INSIGHTS = {
-    '1KG_EUR': '<strong>1KG EUR (5 European populations, N=514, 22 autosomes):</strong> HSK-k=40 reaches the highest accuracy (<strong>91.1%</strong>, HSK-k=20 90.9%), beating hapla-PCA (82.1–85.4%) and Common-SNP PCA (82.7%). Genetic-map <strong>HSK-0.20cM</strong> achieves the lowest European geographic error (<strong>899 km</strong> vs 1,181 km SNP PCA and 2,054 km hapla-HSM) with &lambda;_GC = 1.002 and 0% null MR FPR.',
-    '1KG_EAS': '<strong>1KG EAS (5 East Asian populations, N=501, 22 autosomes):</strong> HSK-k=20 reaches <strong>93.4%</strong> accuracy with &lambda;_GC = 1.001 and 0% null MR FPR; HSK-0.20cM achieves the lowest geographic error (<strong>284 km</strong> vs 391 km SNP PCA). Notably, hapla-HSM separates clusters (94.6%) but inflates GWAS (&lambda;_GC = 1.247) and null MR FPR (<strong>21.7%</strong>).',
-    '1KG_AFR': '<strong>1KG AFR (7 African populations, N=661, 22 autosomes):</strong> Genetic-map <strong>HSK-0.20cM</strong> hits <strong>97.9%</strong> accuracy (+10.1% over Common-SNP PCA, +3.3% over hapla-PCA, +5.8% over PBWT-IBD) while completely fixing the hotspot-driven geographic distortion of fixed HSK-k=40 (<strong>669 km</strong> vs 1,960 km) and hapla-HSM (1,777 km).',
-    '1KG_GLOBAL_26': '<strong>1KG Global (26 populations, N=2,496, 22 autosomes):</strong> Applying the universal &ge;0.5% haplotype frequency floor lifts HSK-k=20 by +13.0 points (75.7% &rarr; <strong>88.7%</strong>), beating hapla-PCA (88.3%) and achieving the <strong>lowest global geographic error of any method (915 km</strong> vs 1,206 km SNP PCA and 1,297 km hapla-PCA).',
-    'HGDP_EURASIA': '<strong>HGDP Eurasia (38 populations, N=685, 22 autosomes):</strong> HSK-k=20 achieves the highest accuracy (<strong>87.3%</strong>) and Macro-F1 (<strong>83.3%</strong>, +13.1 points over SNP PCA) with 4.5% null MR FPR. Meanwhile 30&times; Rare-SNP PCA collapses to 68.0% accuracy and <strong>100% MR FPR</strong>, and hapla-HSM inflates MR FPR to 21.1%.',
-    'HGDP_GLOBAL': '<strong>HGDP Global (47 global populations, N=768, 22 autosomes):</strong> With the &ge;0.5% frequency floor, <strong>HSK-0.10cM</strong> achieves the <strong>highest 47-population accuracy of any method (86.7%</strong>, Macro-F1 76.6%, beating hapla-HSM 85.8%, hapla-PCA 83.5%, and SNP PCA 80.7%) and 492 km error (459 km at min_count=25).'
+    '1KG_EUR': '<strong>1KG EUR (5 European populations / 5 sites, N=514, 22 autosomes, fixed p&ge;0.5%):</strong> HSK-0.10cM reaches <strong>89.5%</strong> accuracy (932 km) and HSK-0.20cM achieves the lowest European geographic error (<strong>890 km</strong> vs 1,181 km SNP PCA, 1,138 km hapla-PCA, and 2,054 km hapla-HSM). Calibrated Allele-Score MR FPR is <strong>5%</strong> across HSK and Common-SNP PCA (Oracle Coords control: 7%).',
+    '1KG_EAS': '<strong>1KG EAS (5 East Asian populations / 5 sites, N=501, 22 autosomes, fixed p&ge;0.5%):</strong> HSK-0.20cM (<strong>93.0%</strong>, 300 km) and HSK-0.10cM (<strong>92.6%</strong>, 294 km) match hapla-PCA (93.0%, 289 km) with calibrated MR FPR (<strong>4–5%</strong>, Oracle Coords 5%). Conversely, hapla-HSM separates clusters (94.6%) but inflates GWAS (&lambda;_GC = 1.247) and null MR FPR (<strong>18%</strong>).',
+    '1KG_AFR': '<strong>1KG AFR (7 African populations / 7 sites, N=631, 22 autosomes, fixed p&ge;0.5%):</strong> Genetic-map <strong>HSK-0.10cM</strong> hits <strong>97.6%</strong> accuracy (+9.8pp over Common-SNP PCA, +3.0pp over hapla-PCA, +5.5pp over PBWT-IBD), while HSK-k=20 achieves the lowest geographic error (<strong>515 km</strong>) and HSK-0.20cM reaches 97.5% / 554 km (vs 1,777 km for hapla-HSM).',
+    '1KG_GLOBAL_26': '<strong>1KG Global (26 populations / 26 sites, N=2,496, 22 autosomes, fixed p&ge;0.5%):</strong> HSK-k=20 reaches <strong>88.7%</strong> accuracy (edging hapla-PCA 88.3%) with the <strong>lowest within-sample global geographic error of any method (915 km</strong> vs 1,206 km SNP PCA and 1,297 km hapla-PCA). On held-out-site GroupKFold interpolation, PBWT-IBD leads (1,982 km) while hapla-HSM degrades to 2,892 km.',
+    'HGDP_EURASIA': '<strong>HGDP Eurasia (38 populations / 36 unique sites, N=685, 22 autosomes, fixed p&ge;0.5%):</strong> HSK-0.10cM achieves the highest accuracy (<strong>88.3%</strong>) and Macro-F1 (<strong>83.8%</strong>, +13.6pp over SNP PCA) with <strong>2%</strong> null MR FPR (Oracle Coords control: 3%). Meanwhile Thinned Rare-SNP PCA (30x) fails (&lambda;_GC=1.421, <strong>82% MR FPR</strong>), and hapla-HSM inflates MR FPR to <strong>18%</strong>.',
+    'HGDP_GLOBAL': '<strong>HGDP Global (47 populations / 45 unique sites, N=768, 22 autosomes, fixed p&ge;0.5%):</strong> <strong>HSK-0.20cM</strong> achieves both the <strong>highest 47-population accuracy (86.5%</strong>, Macro-F1 76.9%) and <strong>lowest within-sample geographic error (448 km</strong>). On held-out-site GroupKFold interpolation, Oppong equal-window HSK-0.10cM leads at <strong>848 km</strong> (matching hapla-PCA 849 km and beating SNP PCA 1,023 km &amp; hapla-HSM 2,125 km).'
   };
 
   function wgColor(m) {
+    if (m === 'Oracle Coords') return '#334155';
     if (m.startsWith('HSK-0.')) return '#0f766e';
     if (m.startsWith('HSK-k')) return '#2563eb';
     if (m.startsWith('hapla-HSM')) return '#7c3aed';
     if (m.startsWith('hapla')) return '#dc2626';
     if (m.startsWith('PBWT')) return '#92400e';
     if (m.startsWith('Common')) return '#ea580c';
-    if (m.startsWith('Rare')) return '#16a34a';
+    if (m.startsWith('Thinned') || m.startsWith('Rare')) return '#16a34a';
     return '#64748b';
   }
 
   function formatMetric(metric, v) {
     if (v === null || v === undefined) return '—';
-    if (metric === 'pop_acc' || metric === 'pop_macro_f1' || metric === 'mr_null_fpr05' || metric === 'deme_knn_acc' || metric === 'grad_causal_power') {
+    if (['pop_acc', 'pop_macro_f1', 'mr_null_fpr05', 'mr_score_fpr05', 'deme_knn_acc', 'grad_causal_power'].includes(metric)) {
       return (v * 100).toFixed(1) + '%';
     }
-    if (metric === 'median_km') return Math.round(v).toLocaleString() + ' km';
+    if (metric === 'median_km' || metric === 'site_heldout_median_km') return Math.round(v).toLocaleString() + ' km';
     if (metric === 'runtime_s') return v.toFixed(1) + 's';
     return v.toFixed(3);
   }
 
   function renderWG() {
     const metric = wgMetricSel.value;
-    const isGlobal = (wgPanel === '1KG_GLOBAL_26' || wgPanel === 'HGDP_GLOBAL');
-    let rows = D.exp6.filter(r => r.panel === wgPanel && r.method !== 'Unadjusted' && r.method !== 'Oracle Coords');
-    // For global panels, show regularized >=0.5% HSK prominently alongside key methods
-    const keepOrder = isGlobal
-      ? ['Common-SNP PCA', 'Rare-SNP PCA (30x WGS)', 'HSK-k=20 (>=0.5% freq)', 'HSK-0.10cM (>=0.5% freq)', 'HSK-k=20 (Common)', 'hapla-PCA (k=20)', 'hapla-PCA (Adaptive cM)', 'hapla-HSM (Sharing)', 'PBWT-IBD (>=0.5cM)']
-      : ['Common-SNP PCA', 'Rare-SNP PCA (30x WGS)', 'HSK-k=20 (Common)', 'HSK-k=40 (Common)', 'HSK-0.10cM (Common)', 'HSK-0.20cM (Common)', 'hapla-PCA (k=20)', 'hapla-PCA (Adaptive cM)', 'hapla-HSM (Sharing)', 'PBWT-IBD (>=0.5cM)'];
+    let rows = D.exp6.filter(r => r.panel === wgPanel && r.method !== 'Unadjusted');
+    const keepOrder = [
+      'Common-SNP PCA',
+      'Thinned Rare-SNP PCA (30x)',
+      'HSK-k=20 (p>=0.5%)',
+      'HSK-0.10cM (p>=0.5%)',
+      'HSK-0.20cM (p>=0.5%)',
+      'HSK-0.10cM (equal-wt, p>=0.5%)',
+      'hapla-PCA (k=20)',
+      'hapla-PCA (Adaptive cM)',
+      'hapla-HSM (Sharing)',
+      'PBWT-IBD (>=0.5cM)',
+      'Oracle Coords'
+    ];
     rows = keepOrder.map(m => rows.find(r => r.method === m)).filter(Boolean);
+    const chartRows = (metric === 'mr_score_fpr05' || metric === 'lat_lambda_all')
+      ? rows
+      : rows.filter(r => r.method !== 'Oracle Coords');
 
-    const validVals = rows.map(r => r[metric]).filter(v => v !== null && v !== undefined);
+    const validVals = chartRows.map(r => r[metric]).filter(v => v !== null && v !== undefined);
     const chartEl = document.getElementById('wgChart');
     if (validVals.length === 0) {
-      chartEl.innerHTML = '<div style="padding:1.25rem;text-align:center;color:var(--muted);background:var(--surface-alt);border-radius:8px;">GWAS/MR stress tests were evaluated on continental clines (<strong>1KG EUR</strong>, <strong>1KG EAS</strong>, and <strong>HGDP Eurasia</strong>). Switch cohort or metric to inspect.</div>';
+      const msg = metric === 'site_heldout_median_km'
+        ? 'Held-out-site GroupKFold geography requires &ge;10 unique sampling sites (evaluated on <strong>1KG Global</strong>, <strong>HGDP Eurasia</strong>, and <strong>HGDP Global</strong>).'
+        : 'GWAS/MR stress tests were evaluated on continental clines (<strong>1KG EUR</strong>, <strong>1KG EAS</strong>, and <strong>HGDP Eurasia</strong>). Switch cohort or metric to inspect.';
+      chartEl.innerHTML = `<div style="padding:1.25rem;text-align:center;color:var(--muted);background:var(--surface-alt);border-radius:8px;">${msg}</div>`;
     } else {
-      const lowerBetter = ['median_km', 'mr_null_fpr05', 'runtime_s'].includes(metric);
+      const lowerBetter = ['median_km', 'site_heldout_median_km', 'mr_score_fpr05', 'runtime_s'].includes(metric);
       const idealOne = (metric === 'lat_lambda_all');
+      const nonOracleVals = chartRows.filter(r => r.method !== 'Oracle Coords').map(r => r[metric]).filter(v => v !== null && v !== undefined);
       let bestVal = null;
       if (idealOne) {
-        bestVal = validVals.reduce((a, b) => Math.abs(a - 1.0) <= Math.abs(b - 1.0) ? a : b);
+        bestVal = nonOracleVals.reduce((a, b) => Math.abs(a - 1.0) <= Math.abs(b - 1.0) ? a : b);
       } else {
-        bestVal = lowerBetter ? Math.min(...validVals) : Math.max(...validVals);
+        bestVal = lowerBetter ? Math.min(...nonOracleVals) : Math.max(...nonOracleVals);
       }
-      const maxVal = Math.max(...validVals, idealOne ? 1.3 : (metric === 'mr_null_fpr05' ? 0.25 : 0.01));
+      const maxVal = Math.max(...validVals, idealOne ? 1.3 : (metric === 'mr_score_fpr05' ? 0.25 : 0.01));
 
-      chartEl.innerHTML = rows.map(r => {
+      chartEl.innerHTML = chartRows.map(r => {
         const v = r[metric];
         const pct = v !== null ? Math.min(100, Math.max(1.5, (v / maxVal) * 100)) : 0;
-        const isBest = v !== null && Math.abs(v - bestVal) < 1e-6;
+        const isBest = r.method !== 'Oracle Coords' && v !== null && Math.abs(v - bestVal) < 1e-6;
         let refHtml = '';
         if (idealOne) refHtml = `<div class="bar-ref-line" style="left:${(1.0 / maxVal) * 100}%;" title="Ideal = 1.0"></div>`;
-        if (metric === 'mr_null_fpr05') refHtml = `<div class="bar-ref-line" style="left:${(0.05 / maxVal) * 100}%;" title="Nominal 5%"></div>`;
+        if (metric === 'mr_score_fpr05') refHtml = `<div class="bar-ref-line" style="left:${(0.05 / maxVal) * 100}%;" title="Nominal 5%"></div>`;
         return `<div class="bar-row">
           <div class="bar-label" title="${r.method}">${r.method}</div>
           <div class="bar-track">${refHtml}<div class="bar-fill" style="width:${pct}%;background:${wgColor(r.method)};"></div></div>
@@ -1280,12 +1298,14 @@ bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.b
 
     document.getElementById('wgInsight').innerHTML = WG_INSIGHTS[wgPanel];
 
-    // Table
+    // Main Table
     const hasGwas = rows.some(r => r.lat_lambda_all !== null);
+    const hasSiteHo = rows.some(r => r.site_heldout_median_km !== null);
     document.getElementById('wgTable').innerHTML = `<table class="data-table">
       <thead><tr>
-        <th>Method</th><th>Pop Acc</th><th>Macro-F1</th><th>Geo R&sup2;</th><th>Median km</th>
-        ${hasGwas ? '<th>GWAS &lambda;<sub>GC</sub></th><th>Null MR FPR</th>' : ''}
+        <th>Method (Fixed Setting)</th><th>Pop Acc</th><th>Macro-F1</th><th>Geo R&sup2;</th><th>Median km</th>
+        ${hasSiteHo ? '<th>Site-HO km</th>' : ''}
+        ${hasGwas ? '<th>GWAS &lambda;<sub>GC</sub></th><th>MR FPR (100 reps)</th>' : ''}
         <th>Runtime</th>
       </tr></thead>
       <tbody>${rows.map(r => `<tr>
@@ -1294,9 +1314,24 @@ bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.b
         <td>${formatMetric('pop_macro_f1', r.pop_macro_f1)}</td>
         <td>${formatMetric('geo_r2', r.geo_r2)}</td>
         <td>${formatMetric('median_km', r.median_km)}</td>
-        ${hasGwas ? `<td>${formatMetric('lat_lambda_all', r.lat_lambda_all)}</td><td>${formatMetric('mr_null_fpr05', r.mr_null_fpr05)}</td>` : ''}
+        ${hasSiteHo ? `<td>${formatMetric('site_heldout_median_km', r.site_heldout_median_km)}</td>` : ''}
+        ${hasGwas ? `<td>${formatMetric('lat_lambda_all', r.lat_lambda_all)}</td><td>${formatMetric('mr_score_fpr05', r.mr_score_fpr05)}</td>` : ''}
         <td>${formatMetric('runtime_s', r.runtime_s)}</td>
       </tr>`).join('')}</tbody></table>`;
+
+    // Out-of-Sample Projection Transfer Table (zero test leakage)
+    const oosRows = (D.exp6_oos || []).filter(r => r.panel === wgPanel);
+    document.getElementById('wgOosTable').innerHTML = oosRows.length ? `
+      <div style="font-size:0.84rem;font-weight:700;color:var(--ink);margin-bottom:0.35rem;">Strict 5-Fold Out-of-Sample Projection Transfer (Fit on 80% Train &rarr; Project 20% Held-Out Test, Zero Leakage)</div>
+      <table class="data-table">
+        <thead><tr><th>OOS Projector</th><th>Held-Out Pop Acc</th><th>Held-Out Macro-F1</th><th>Held-Out Median km</th></tr></thead>
+        <tbody>${oosRows.map(r => `<tr>
+          <td>${r.method}</td>
+          <td>${(r.oos_pop_acc * 100).toFixed(1)}%</td>
+          <td>${(r.oos_macro_f1 * 100).toFixed(1)}%</td>
+          <td>${Math.round(r.oos_median_km).toLocaleString()} km</td>
+        </tr>`).join('')}</tbody>
+      </table>` : '';
   }
 
   document.querySelectorAll('#wgPanelPills .pill').forEach(p => {
@@ -1314,13 +1349,14 @@ bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.b
   let simRegime = 'SteppingStone';
   const simMetricSel = document.getElementById('simMetric');
   const SIM_INSIGHTS = {
-    'SteppingStone': '<strong>Recent 2D Stepping-Stone Grid (T=100 gen, 3 seeds):</strong> Common-SNP HSK-40 reaches <strong>R&sup2;=0.699</strong> and cuts null MR FPR from <strong>64.8% &rarr; 23.2%</strong> (beating WGS Rare-SNP PCA on accuracy and GWAS &lambda;_GC=1.088). RBF-KPCA (72.2% MR FPR), UMAP (49.5%), and Autoencoder (91.2%) fail as covariates.',
-    'Islands': '<strong>Discrete Islands (6 islands, T=150 gen, 3 seeds):</strong> HSK-40 achieves <strong>89.7%</strong> accuracy (matching WGS Rare-SNP PCA 89.6%) and slashes null MR FPR from <strong>33.3% &rarr; 8.2%</strong> (near-nominal 5%), while UMAP (39.3%) and Autoencoder (68.0%) worsen MR bias.',
-    'Hierarchical': '<strong>3-Level Hierarchical Split Tree (T=80/350/1500, 3 seeds):</strong> HSK-40 leads fine-scale 8-deme accuracy (<strong>87.1%</strong> vs 75.7% SNP PCA) and MS-HSK achieves the tightest gradient &lambda;_GC (<strong>1.006</strong>). Isomap breaks on disconnected clusters (&lambda;_GC=1.127), and Autoencoder explodes (&lambda;_GC=2.948).',
-    'Admixture': '<strong>Recent Admixture Cline (T_admix=15 gen, 3 seeds):</strong> HSK-40 leads fine-scale accuracy (<strong>47.4%</strong> vs 37.3% SNP PCA and 46.3% Rare-SNP PCA) and HSK-20/40 cut null MR FPR from <strong>60.7% &rarr; 33.8–34.5%</strong> while increasing causal GWAS power.'
+    'SteppingStone': '<strong>Recent 2D Stepping-Stone Grid (T=100 gen, 3 seeds, 300 calibrated null MR tests):</strong> Common-SNP HSK-40 reaches <strong>R&sup2;=0.695</strong> and slashes null Allele-Score MR FPR from <strong>35.0% &rarr; 7.7%</strong> (matching WGS Rare-SNP PCA 7.7%; Oracle Coords control 3.3%). RBF-KPCA (36.0%), UMAP (35.3%), and Autoencoder (60.0%) fail as covariates.',
+    'Islands': '<strong>Discrete Islands (6 islands, T=150 gen, harmonic wave non-linear confounder, 300 null MR tests):</strong> HSK-40 reaches <strong>90.4%</strong> accuracy (beating WGS Rare-SNP PCA 89.6%), lowers non-linear &lambda;_GC to <strong>1.120</strong> (vs 2.038 unadjusted and 1.239 SNP PCA), and slashes null MR FPR from <strong>20.0% &rarr; 7.7%</strong> (Oracle Coords 3.3%).',
+    'Hierarchical': '<strong>3-Level Hierarchical Split Tree (T=80/350/1500, 3 seeds, 300 null MR tests):</strong> HSK-40 leads fine-scale 8-deme accuracy (<strong>87.2%</strong> vs 75.7% SNP PCA) with calibrated <strong>5.3%</strong> MR FPR (matching Oracle Coords 5.3%). Isomap breaks on disconnected clusters (&lambda;_GC=1.127, 13.7% MR FPR) and Autoencoder explodes (&lambda;_GC=2.948, 51.0% MR FPR).',
+    'Admixture': '<strong>Recent Admixture Cline (T_admix=20 gen, 3 seeds, 300 null MR tests):</strong> HSK-40 matches WGS Rare-SNP PCA on accuracy (<strong>46.2%</strong> vs 46.3%, +8.9pp over SNP PCA) while HSK-20/40 modestly reduce null MR FPR (22.3% &rarr; <strong>17.3–19.3%</strong>; Oracle Coords 3.0%).'
   };
 
   function simColor(m) {
+    if (m === 'Oracle Coords') return '#334155';
     if (m.includes('HSK')) return '#0f766e';
     if (m.startsWith('Common')) return '#ea580c';
     if (m.startsWith('Rare')) return '#16a34a';
@@ -1330,7 +1366,7 @@ bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.b
 
   function renderSim() {
     const metric = simMetricSel.value;
-    const order = ['Common-SNP PCA', 'Rare-SNP PCA (WGS)', 'HSK-10 (Common)', 'HSK-20 (Common)', 'HSK-40 (Common)', 'MS-HSK (1,10,30)', 'WMK-20 (Sharp)', 'RBF-KPCA (SNPs)', 'Isomap (SNPs)', 'UMAP (SNP PCs)', 'UMAP (MS-HSK)', 'Autoencoder (SNP PCs)'];
+    const order = ['Common-SNP PCA', 'Rare-SNP PCA (WGS)', 'HSK-10 (Common)', 'HSK-20 (Common)', 'HSK-40 (Common)', 'MS-HSK (1,10,30)', 'WMK-20 (Sharp)', 'RBF-KPCA (SNPs)', 'Isomap (SNPs)', 'UMAP (SNP PCs)', 'UMAP (MS-HSK)', 'Autoencoder (SNP PCs)', 'Oracle Coords'];
     const mRows = D.exp2_mean.filter(r => r.regime === simRegime);
     const sRows = D.exp2_std.filter(r => r.regime === simRegime);
     const rows = order.map(m => {
@@ -1342,15 +1378,16 @@ bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.b
     const idealOne = metric.includes('lambda');
     const lowerBetter = metric === 'mr_null_fpr05';
     const maxVal = Math.max(...rows.map(r => r.val + r.sd), idealOne ? 1.4 : 0.25);
+    const nonOracle = rows.filter(r => r.method !== 'Oracle Coords');
     const bestVal = idealOne
-      ? rows.reduce((a, b) => Math.abs(a.val - 1.0) <= Math.abs(b.val - 1.0) ? a : b).val
-      : (lowerBetter ? Math.min(...rows.map(r => r.val)) : Math.max(...rows.map(r => r.val)));
+      ? nonOracle.reduce((a, b) => Math.abs(a.val - 1.0) <= Math.abs(b.val - 1.0) ? a : b).val
+      : (lowerBetter ? Math.min(...nonOracle.map(r => r.val)) : Math.max(...nonOracle.map(r => r.val)));
 
     document.getElementById('simChart').innerHTML = rows.map(r => {
       const pct = Math.min(100, Math.max(1.5, (r.val / maxVal) * 100));
       const lo = Math.max(0, ((r.val - r.sd) / maxVal) * 100);
       const hi = Math.min(100, ((r.val + r.sd) / maxVal) * 100);
-      const isBest = Math.abs(r.val - bestVal) < 1e-6;
+      const isBest = r.method !== 'Oracle Coords' && Math.abs(r.val - bestVal) < 1e-6;
       let refHtml = '';
       if (idealOne) refHtml = `<div class="bar-ref-line" style="left:${(1.0 / maxVal) * 100}%;"></div>`;
       if (metric === 'mr_null_fpr05') refHtml = `<div class="bar-ref-line" style="left:${(0.05 / maxVal) * 100}%;"></div>`;
@@ -1422,17 +1459,17 @@ bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.b
   function renderTheoryRight() {
     const el = document.getElementById('theoryRightBody');
     if (theoryRightMode === 'recomb') {
-      const order = ['Common-SNP PCA', 'Rare-SNP PCA (WGS)', 'PBWT-IBD (>=1.00cM)', 'HSK-k=20', 'HSK-k=40', 'HSK-0.10cM', 'HSK-0.20cM', 'True ARG (T<=200)'];
+      const order = ['Common-SNP PCA', 'Rare-SNP PCA (WGS)', 'PBWT-IBD (>=1.00cM)', 'HSK-k=20', 'HSK-k=40', 'HSK-0.10cM', 'HSK-0.20cM (equal-wt)', 'HSK-0.20cM', 'True ARG (T<=200)'];
       const rows = order.map(m => D.exp5.find(x => x.method === m)).filter(Boolean);
       el.innerHTML = `<div class="bar-chart">` + rows.map(r => {
-        const col = r.method.includes('cM') && r.method.startsWith('HSK') ? '#0f766e' : (r.method.startsWith('HSK') ? '#2563eb' : (r.method.startsWith('PBWT') ? '#92400e' : (r.method.startsWith('True') ? '#dc2626' : '#ea580c')));
+        const col = r.method.includes('equal-wt') ? '#0891b2' : (r.method.includes('cM') && r.method.startsWith('HSK') ? '#0f766e' : (r.method.startsWith('HSK') ? '#2563eb' : (r.method.startsWith('PBWT') ? '#92400e' : (r.method.startsWith('True') ? '#dc2626' : '#ea580c'))));
         const isBest = r.method === 'HSK-0.20cM';
-        return `<div class="bar-row" style="grid-template-columns:150px 1fr 72px;">
+        return `<div class="bar-row" style="grid-template-columns:168px 1fr 72px;">
           <div class="bar-label">${r.method}</div>
           <div class="bar-track"><div class="bar-fill" style="width:${(r.spatial_r2 / 0.90)*100}%;background:${col};"></div></div>
           <div class="bar-val">${r.spatial_r2.toFixed(3)}${isBest ? '<span class="best-tag">BEST</span>' : ''}</div>
         </div>`;
-      }).join('') + `</div><div class="insight-box">Under real GRCh38 <code class="inline">chr22</code> recombination hotspots &amp; coldspots, <strong>HSK-0.20cM</strong> (R&sup2;=0.837, deme acc 66.2%) beats fixed HSK-k=40 (0.817), PBWT-IBD (0.778), and even the unweighted True ARG(T&le;200) oracle (0.821).</div>`;
+      }).join('') + `</div><div class="insight-box">Across <strong>10 seeds</strong> on the real GRCh38 <code class="inline">chr22</code> map, <strong>HSK-0.20cM</strong> (R&sup2;=0.826, acc 66.5%, MR FPR <strong>5.8%</strong> = Oracle Coords) significantly beats fixed HSK-k=40 (<strong>+0.0128</strong>, 95% CI [+0.0026, +0.0230], 9/10 seeds) and equal-window HSK-0.20cM (<strong>+0.0083</strong>, 9/10 seeds), while statistically matching True ARG(T&le;200) (0.821).</div>`;
     } else {
       const rates = [0.0, 0.005, 0.01, 0.02, 0.05, 0.10];
       const meths = ['HSK-10', 'HSK-20', 'HSK-40', 'WGH-20', 'WMK-20'];
@@ -1458,13 +1495,14 @@ bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.b
 
   /* ---------- 6. TAB 4: SCALABILITY TABLE & COHORT ESTIMATOR ---------- */
   document.getElementById('scaleTable').innerHTML = `<table class="data-table">
-    <thead><tr><th>N Diploids</th><th>rSVD Time</th><th>Lanczos</th><th>Dense Gram</th><th>Sparse &Phi; RAM</th><th>Dense Gram RAM</th></tr></thead>
+    <thead><tr><th>N Diploids</th><th>rSVD Time</th><th>Lanczos</th><th>Dense Gram</th><th>CSR &Phi;</th><th>Peak RSS (Proc)</th><th>Dense Gram RAM</th></tr></thead>
     <tbody>${D.exp4.map(r => `<tr>
       <td>${r.N.toLocaleString()}</td>
       <td style="color:var(--primary);font-weight:700;">${r.time_rand_svd_s.toFixed(2)}s</td>
       <td>${r.time_lanczos_s !== null ? r.time_lanczos_s.toFixed(2) + 's' : '—'}</td>
       <td>${r.time_dense_gram_s !== null ? r.time_dense_gram_s.toFixed(2) + 's' : 'O(N&sup3;)'}</td>
       <td style="color:var(--primary);font-weight:700;">${r.csr_mem_mb.toFixed(1)} MB</td>
+      <td>${r.peak_rss_rand_mb >= 1024 ? (r.peak_rss_rand_mb/1024).toFixed(2) + ' GB' : r.peak_rss_rand_mb.toFixed(0) + ' MB'}</td>
       <td style="color:${r.dense_gram_mem_mb > 1000 ? '#b91c1c' : 'inherit'};">${r.dense_gram_mem_mb >= 1024 ? (r.dense_gram_mem_mb/1024).toFixed(1) + ' GB' : r.dense_gram_mem_mb.toFixed(1) + ' MB'}</td>
     </tr>`).join('')}</tbody></table>`;
 

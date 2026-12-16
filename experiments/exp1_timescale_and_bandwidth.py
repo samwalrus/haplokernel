@@ -28,6 +28,7 @@ from haplokernel.gwas_mr import (
 from haplokernel.kernels import (
     gram_rv_coefficient,
     haplotype_spectrum_grm,
+    haplotype_spectrum_svd_multichrom,
     kernel_pca_from_gram,
     windowed_generalised_hamming_similarity,
     windowed_mismatch_kernel,
@@ -117,16 +118,16 @@ def main() -> None:
     df_arg = pd.DataFrame(arg_grid_rows)
     df_arg.to_csv(out_dir / "exp1_arg_timescale_grid.csv", index=False)
 
-    # Grid HSK-k (standardized AND unstandardized ablation!)
+    # Grid HSK-k: standardized vs unstandardized AND equal-window vs allele-count weighting (Oppong et al. 2022)
     K_hsk_grid_std = {}
     hsk_ablation_rows = []
     for k in ks:
-        stride = max(1, k // 2) if k > 1 else 1
+        # Non-overlapping windows (stride=k) for protocol consistency across simulations and real data
         for std_flag in [True, False]:
             K_k, n_feat = haplotype_spectrum_grm(
                 H_grid,
                 window_size=k,
-                stride=stride,
+                stride=k,
                 standardize=std_flag,
                 min_hap_count=2 if k > 1 else 1,
             )
@@ -139,16 +140,38 @@ def main() -> None:
                 {
                     "k": k,
                     "standardized": std_flag,
+                    "weighting": "allele_count",
+                    "stride_mode": "non_overlapping",
                     "n_features": n_feat,
                     "spatial_r2": s_m["spatial_r2"],
                     "deme_knn_acc": s_m["deme_knn_acc"],
                     "grad_lambda_gc": g_m["lambda_gc_all"],
                 }
             )
+        # Equal-window weighting ablation (Oppong et al. 2022 regional block average)
+        if k > 1:
+            pcs_eq, nf_eq = haplotype_spectrum_svd_multichrom(
+                [H_grid], n_components=n_comp, window_size=k, stride=k,
+                standardize=True, min_hap_count=2, window_weighting="equal", solver="lanczos"
+            )
+            s_eq = evaluate_structure_recovery(pcs_eq, grid_cohort.coords, grid_cohort.deme_ids, seed=42)
+            g_eq = evaluate_confounded_gwas(D_eval, mafs_eval, env_grad, pcs_eq, seed=42)
+            hsk_ablation_rows.append(
+                {
+                    "k": k,
+                    "standardized": True,
+                    "weighting": "equal_window",
+                    "stride_mode": "non_overlapping",
+                    "n_features": nf_eq,
+                    "spatial_r2": s_eq["spatial_r2"],
+                    "deme_knn_acc": s_eq["deme_knn_acc"],
+                    "grad_lambda_gc": g_eq["lambda_gc_all"],
+                }
+            )
     df_hsk_abl = pd.DataFrame(hsk_ablation_rows)
     df_hsk_abl.to_csv(out_dir / "exp1_hsk_standardization_ablation.csv", index=False)
-    print("\n--- HSK-k Standardized vs Unstandardized (Grid Spatial R^2) ---", flush=True)
-    print(df_hsk_abl.pivot(index="k", columns="standardized", values="spatial_r2").to_string(float_format=lambda x: f"{x:.3f}"), flush=True)
+    print("\n--- HSK-k Ablation: Standardized vs Unstandardized vs Equal-Window (Grid Spatial R^2) ---", flush=True)
+    print(df_hsk_abl.pivot_table(index="k", columns=["weighting", "standardized"], values="spatial_r2").to_string(float_format=lambda x: f"{x:.4f}"), flush=True)
 
     # Compute RV coefficient matrix: HSK-k (rows) x ARG(T_max) (cols) on BOTH Grid & Hierarchical Tree
     rv_grid = np.zeros((len(ks), len(t_labels)), dtype=np.float64)
@@ -170,7 +193,7 @@ def main() -> None:
         k: haplotype_spectrum_grm(
             H_hier,
             window_size=k,
-            stride=max(1, k // 2) if k > 1 else 1,
+            stride=k,
             standardize=True,
             min_hap_count=2 if k > 1 else 1,
         )[0]
@@ -304,38 +327,45 @@ def make_exp1_figure(
     ax1.set_title("B. Timescale Alignment: Hierarchical Tree\n(Splits at T=80, 350, 1500 gen)", fontsize=10, fontweight="bold")
     plt.colorbar(im1, ax=ax1, fraction=0.046, pad=0.04)
 
-    # Panel C: True ARG(T_max) Deme Accuracy & Spatial R^2 vs Time Cutoff
+    # Panel C: True ARG(T_max) Deme Accuracy & Spatial R^2 vs Time Cutoff (transparently annotating negative R^2!)
     ax2 = fig.add_subplot(gs[0, 2])
     x_idx = np.arange(len(df_arg))
-    r2_plot = np.where(df_arg["spatial_r2"] >= 0.0, df_arg["spatial_r2"], np.nan)
+    r2_vals = df_arg["spatial_r2"].to_numpy()
+    r2_plot = np.where(r2_vals >= 0.0, r2_vals, np.nan)
+    hsk40_r2 = df_hsk_abl[(df_hsk_abl["k"] == 40) & (df_hsk_abl["standardized"]) & (df_hsk_abl["weighting"] == "allele_count")]["spatial_r2"].values[0]
+    hsk1_r2 = df_hsk_abl[(df_hsk_abl["k"] == 1) & (df_hsk_abl["standardized"]) & (df_hsk_abl["weighting"] == "allele_count")]["spatial_r2"].values[0]
     ax2.plot(x_idx, r2_plot, "o-", color="#d62728", lw=2.2, label="True ARG Spatial R² (T>=100)")
-    ax2.plot(x_idx, df_arg["deme_knn_acc"], "s--", color="#ff7f0e", lw=2.0, label="True ARG Deme k-NN Acc")
-    ax2.axhline(df_hsk_abl[(df_hsk_abl["k"] == 40) & (df_hsk_abl["standardized"])]["spatial_r2"].values[0],
-                ls="--", color="#1f77b4", lw=1.8, label="HSK-40 Spatial R² (0.74)")
-    ax2.axhline(df_hsk_abl[(df_hsk_abl["k"] == 1) & (df_hsk_abl["standardized"])]["spatial_r2"].values[0],
-                ls=":", color="gray", lw=1.8, label="Common-SNP PCA R² (0.46)")
+    ax2.plot(x_idx, df_arg["deme_knn_acc"], "s--", color="#ff7f0e", lw=2.0, label="True ARG Deme k-NN Acc (all T)")
+    ax2.axhline(hsk40_r2, ls="--", color="#1f77b4", lw=1.8, label=f"HSK-40 Spatial R² ({hsk40_r2:.2f})")
+    ax2.axhline(hsk1_r2, ls=":", color="gray", lw=1.8, label=f"Common-SNP PCA R² ({hsk1_r2:.2f})")
+    # Transparently report off-scale negative R^2 due to disconnected pedigree clusters at T<=25,50
+    neg_txt = f"Off-scale linear R²\n(disconnected clades):\nT<=25: {r2_vals[0]:.1f}\nT<=50: {r2_vals[1]:.2f}"
+    ax2.text(0.03, 0.96, neg_txt, transform=ax2.transAxes, va="top", ha="left", fontsize=7.2,
+             bbox=dict(boxstyle="round,pad=0.3", fc="#fffbeb", ec="#f59e0b", alpha=0.92))
     ax2.set_xticks(x_idx)
     ax2.set_xticklabels(df_arg["max_time"])
-    ax2.set_ylim(0.20, 0.82)
+    ax2.set_ylim(0.20, 0.85)
     ax2.set_xlabel("True ARG Time Truncation T_max (generations)")
     ax2.set_ylabel("Spatial R² / Deme Accuracy")
-    ax2.set_title("C. Truncating Deep Branches Restores ARG Signal\n(HSK-40 Matches Optimal ARG T<=200)", fontsize=10, fontweight="bold")
-    ax2.legend(fontsize=7.5, loc="lower left")
+    ax2.set_title("C. Truncating Deep Branches Restores ARG Signal\n(HSK-40 Tracks Optimal ARG T<=200)", fontsize=10, fontweight="bold")
+    ax2.legend(fontsize=7.3, loc="lower left")
     ax2.grid(alpha=0.25)
 
-    # Panel D: Standardization Ablation on HSK-k
+    # Panel D: Standardization & Equal-Window Weighting Ablation on HSK-k
     ax3 = fig.add_subplot(gs[1, 0])
-    sub_std = df_hsk_abl[df_hsk_abl["standardized"]]
-    sub_raw = df_hsk_abl[~df_hsk_abl["standardized"]]
-    ax3.plot(sub_std["k"], sub_std["spatial_r2"], "o-", lw=2.2, color="#1f77b4", label="HSK-k Standardized (Rarity-Weighted)")
-    ax3.plot(sub_raw["k"], sub_raw["spatial_r2"], "s--", lw=2.0, color="#ff7f0e", label="HSK-k Unstandardized (Raw Match Count)")
+    sub_std = df_hsk_abl[(df_hsk_abl["standardized"]) & (df_hsk_abl["weighting"] == "allele_count")]
+    sub_eq = df_hsk_abl[(df_hsk_abl["standardized"]) & (df_hsk_abl["weighting"] == "equal_window")]
+    sub_raw = df_hsk_abl[(~df_hsk_abl["standardized"]) & (df_hsk_abl["weighting"] == "allele_count")]
+    ax3.plot(sub_std["k"], sub_std["spatial_r2"], "o-", lw=2.2, color="#1f77b4", label="HSK-k Allele-Weighted (Std)")
+    ax3.plot(sub_eq["k"], sub_eq["spatial_r2"], "^-.", lw=2.0, color="#2ca02c", label="HSK-k Equal-Window (Oppong)")
+    ax3.plot(sub_raw["k"], sub_raw["spatial_r2"], "s--", lw=2.0, color="#ff7f0e", label="HSK-k Unstandardized (Raw)")
     ax3.set_xscale("log")
     ax3.set_xticks(sub_std["k"])
     ax3.set_xticklabels([str(k) for k in sub_std["k"]])
-    ax3.set_xlabel("Haplotype Window Size k")
+    ax3.set_xlabel("Haplotype Window Size k (non-overlapping)")
     ax3.set_ylabel("Out-of-Sample Spatial R²")
-    ax3.set_title("D. Role of Window Size k vs. Standardization", fontsize=10, fontweight="bold")
-    ax3.legend(fontsize=8)
+    ax3.set_title("D. Role of Window Size, Weighting & Standardization", fontsize=10, fontweight="bold")
+    ax3.legend(fontsize=7.5)
     ax3.grid(alpha=0.25)
 
     # Panel E: Sharp Bandwidth Sweep (0% switch error)
