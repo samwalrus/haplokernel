@@ -300,13 +300,13 @@
     .bar-chart { display: flex; flex-direction: column; gap: 0.55rem; margin: 1rem 0; }
     .bar-row {
       display: grid;
-      grid-template-columns: 205px 1fr 78px;
+      grid-template-columns: 205px 1fr 136px;
       gap: 0.75rem;
       align-items: center;
       font-size: 0.86rem;
     }
     @media (max-width: 640px) {
-      .bar-row { grid-template-columns: 135px 1fr 62px; font-size: 0.78rem; }
+      .bar-row { grid-template-columns: 135px 1fr 105px; font-size: 0.78rem; }
     }
     .bar-label {
       text-align: right;
@@ -523,12 +523,12 @@
       <span class="brand-badge">HSK</span>
     </a>
     <nav class="nav-links">
-      <a href="#geomaps">Geographic Maps</a>
-      <a href="#idea">The Idea</a>
-      <a href="#timescale">Timescale Demo</a>
-      <a href="#explorer">Results Explorer</a>
+      <a href="#geomaps">Maps</a>
+      <a href="#when-to-use">When to Use</a>
+      <a href="#idea">How It Works</a>
+      <a href="#explorer">Results</a>
       <a href="#figures">Figures</a>
-      <a href="#usage">How to Use</a>
+      <a href="#usage">Quickstart</a>
       <a href="#caveats">Caveats</a>
       <a class="btn btn-primary" href="manuscript.pdf" target="_blank" rel="noopener">Read Paper PDF</a>
     </nav>
@@ -538,17 +538,17 @@
 <main id="top">
   <!-- HERO -->
   <section class="hero">
-    <span class="eyebrow">Statistical Genetics &bull; Structured Kernel Methods</span>
-    <h1>Structured Haplotype Spectrum Kernels for Fine-Scale Population Structure &amp; GWAS/MR Confounding</h1>
+    <span class="eyebrow">haplokernel &bull; Haplotype-Allele Spectrum Kernel (HSK)</span>
+    <h1>Detect recent, fine-scale genetic ancestry using shared haplotypes from common SNP data.</h1>
     <p>
-      Standard GWAS and Mendelian Randomization adjust for ancestry using PCA on flat, unphased common SNPs—which misses recent geographic structure.
-      <strong>haplokernel</strong> treats diploid phased genomes as structured local haplotype windows (fixed <code class="inline">k</code> or genetic-map <code class="inline">ΔcM</code>), turning window span into a tunable coalescent-timescale filter that scales linearly to biobanks.
+      Standard common-SNP PCA reflects ancient drift and can miss recent regional structure in GWAS and Mendelian randomization.
+      <strong>haplokernel</strong> computes linear ancestry PCs from non-overlapping phased haplotype windows (<code class="inline">0.10–0.20 cM</code> or <code class="inline">k = 20</code> common SNPs) using matrix-free sparse SVD—no whole-genome rare variants or ARG inference required.
     </p>
     <div class="hero-actions">
-      <a class="btn btn-primary" href="#geomaps">Explore Geographic Maps</a>
-      <a class="btn btn-outline" href="#explorer">Results Explorer</a>
-      <a class="btn btn-outline" href="#usage">Quickstart &amp; Usage</a>
-      <a class="btn btn-outline" href="manuscript.pdf" target="_blank" rel="noopener">Download Manuscript (PDF)</a>
+      <a class="btn btn-primary" href="#geomaps">Compare Maps (SNP PCA vs HSK)</a>
+      <a class="btn btn-outline" href="#when-to-use">When Should I Use It?</a>
+      <a class="btn btn-outline" href="#usage">Quickstart</a>
+      <a class="btn btn-outline" href="manuscript.pdf" target="_blank" rel="noopener">Paper PDF</a>
     </div>
 
     <div class="kpi-grid">
@@ -598,8 +598,8 @@
         <div class="pill-group">
           <label for="geoLeftSelect" class="pill-label" id="geoLeftLbl">Left Map:</label>
           <select id="geoLeftSelect" class="metric-select">
-            <option value="Common-SNP PCA">Common-SNP PCA</option>
-            <option value="HSK-0.10cM (p>=0.5%)" selected>HSK-0.10cM (p&ge;0.5%)</option>
+            <option value="Common-SNP PCA" selected>Common-SNP PCA</option>
+            <option value="HSK-0.10cM (p>=0.5%)">HSK-0.10cM (p&ge;0.5%)</option>
             <option value="hapla-PCA (k=20)">hapla-PCA (k=20)</option>
             <option value="hapla-HSM (Sharing)">hapla-HSM (Sharing)</option>
           </select>
@@ -608,15 +608,15 @@
           <label for="geoRightSelect" class="pill-label">Right Map:</label>
           <select id="geoRightSelect" class="metric-select">
             <option value="Common-SNP PCA">Common-SNP PCA</option>
-            <option value="HSK-0.10cM (p>=0.5%)">HSK-0.10cM (p&ge;0.5%)</option>
+            <option value="HSK-0.10cM (p>=0.5%)" selected>HSK-0.10cM (p&ge;0.5%)</option>
             <option value="hapla-PCA (k=20)">hapla-PCA (k=20)</option>
-            <option value="hapla-HSM (Sharing)" selected>hapla-HSM (Sharing)</option>
+            <option value="hapla-HSM (Sharing)">hapla-HSM (Sharing)</option>
           </select>
         </div>
         <div class="pill-group" id="geoPresets">
           <span class="pill-label">Quick Compare:</span>
+          <button class="pill active" data-left="Common-SNP PCA" data-right="HSK-0.10cM (p>=0.5%)">SNP PCA vs HSK</button>
           <button class="pill" data-left="HSK-0.10cM (p>=0.5%)" data-right="hapla-HSM (Sharing)">HSK vs hapla-HSM</button>
-          <button class="pill" data-left="Common-SNP PCA" data-right="HSK-0.10cM (p>=0.5%)">SNP PCA vs HSK</button>
           <button class="pill" data-left="HSK-0.10cM (p>=0.5%)" data-right="hapla-PCA (k=20)">HSK vs hapla-PCA</button>
         </div>
         <div class="pill-group" id="geoDetailPills" style="display:none;">
@@ -650,11 +650,51 @@
     </div>
   </section>
 
-  <!-- SECTION 2: THE IDEA & ARCHITECTURE DIAGRAM -->
-  <section id="idea">
-    <h2>2. The Idea: Why Structured Haplotypes Beat Flat SNPs</h2>
+  <!-- SECTION 2: WHEN SHOULD I USE HAPLOKERNEL? -->
+  <section id="when-to-use">
+    <h2>2. When Should I Use <code class="inline">haplokernel</code>?</h2>
     <p class="section-lead">
-      Common single-marker allele frequencies change slowly over thousands of generations, so flat SNP dosage PCA captures ancient continental splits while missing recent regional migration (20–200 generations). Local phased haplotype combinations, however, are broken down by recombination on a much faster clock—making them natural detectors of recent fine-scale ancestry using <em>common array SNPs alone</em>.
+      No single ancestry embedding is best for every task. Use this practical checklist—grounded in our 22-autosome benchmarks—to decide whether <code class="inline">HSK</code> fits your analysis.
+    </p>
+
+    <div class="grid-3">
+      <div class="caveat tip">
+        <h3>Use <code class="inline">haplokernel</code> when&hellip;</h3>
+        <ul style="margin:0.4rem 0 0;padding-left:1.15rem;font-size:0.88rem;color:var(--muted);line-height:1.55;">
+          <li><strong>You have phased common-SNP genotypes</strong> (e.g., imputed biobanks or array cohorts phased with SHAPEIT5/Eagle2) without full WGS rare variants.</li>
+          <li><strong>You are adjusting a joint cohort in GWAS or MR</strong> and suspect recent, fine-scale regional stratification that common-SNP PCA misses.</li>
+          <li><strong>You want linear, calibrated covariates</strong> that sharpen sub-continental population resolution without the isolate distortion seen in sharing kernels (<code class="inline">hapla-HSM</code>).</li>
+        </ul>
+      </div>
+      <div class="caveat">
+        <h3>Consider <code class="inline">SNP PCA</code> or <code class="inline">hapla-PCA</code> when&hellip;</h3>
+        <ul style="margin:0.4rem 0 0;padding-left:1.15rem;font-size:0.88rem;color:var(--muted);line-height:1.55;">
+          <li><strong>You are projecting small new samples onto an external reference panel</strong> without refitting: raw <code class="inline">HSK</code> projection suffers stronger high-dimensional shrinkage than <code class="inline">Common-SNP PCA</code> unless variance-rescaled.</li>
+          <li><strong>You need maximum throughput across 500k+ genomes today:</strong> compiled Cython <code class="inline">hapla-PCA</code> runs faster than our current pure-Python window encoder while delivering similar linear haplotype PCs.</li>
+          <li><strong>Your primary goal is unseen-site geographic interpolation</strong> across Eurasia, where adaptive <code class="inline">hapla-PCA</code> led held-out-site error (<code class="inline">728 km</code>).</li>
+        </ul>
+      </div>
+      <div class="caveat critical">
+        <h3>Not recommended when&hellip;</h3>
+        <ul style="margin:0.4rem 0 0;padding-left:1.15rem;font-size:0.88rem;color:var(--muted);line-height:1.55;">
+          <li><strong>Genotypes are unphased</strong> or phasing switch-error rates are very high (&ge;5% SER, where windows must stay short: <code class="inline">k = 10–20</code>).</li>
+          <li><strong>Close relatives remain in the PCA fit</strong> or you omit the haplotype frequency floor (<code class="inline">min_hap_freq = 0.005</code>) on diverse multi-continental cohorts.</li>
+          <li><strong>You want to plug non-linear embeddings or sharing profiles</strong> (<code class="inline">UMAP</code>, <code class="inline">Autoencoder</code>, <code class="inline">hapla-HSM</code>) directly into linear MR regressions.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="insight-box" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
+      <span><strong>Default starting point:</strong> Genetic-map <code class="inline">window_cm=0.10</code> (or <code class="inline">0.20</code>), <code class="inline">min_hap_freq=0.005</code>, <code class="inline">standardize=True</code>, and <code class="inline">solver="randomized", n_iter=6</code> (or <code class="inline">"lanczos"</code> for <code class="inline">N &le; 5,000</code>).</span>
+      <a class="btn btn-primary" href="#usage" style="padding:0.38rem 0.85rem;font-size:0.84rem;">Jump to 10-Line Quickstart &rarr;</a>
+    </div>
+  </section>
+
+  <!-- SECTION 3: HOW IT WORKS & ARCHITECTURE DIAGRAM -->
+  <section id="idea">
+    <h2>3. How It Works: Local Haplotypes as a Timescale Filter</h2>
+    <p class="section-lead">
+      Common single-marker allele frequencies change slowly over thousands of generations, so flat SNP dosage PCA primarily reflects deep continental splits rather than recent regional migration (20–200 generations). Local phased haplotype combinations, however, are broken down by recombination on a faster clock—allowing <em>common array SNPs alone</em> to resolve recent fine-scale structure alongside global ancestry.
     </p>
 
     <div class="diagram-wrap">
@@ -772,23 +812,23 @@
 
     <div class="grid-2">
       <div class="card">
-        <h3>Why Set-Sum Kernels Beat Optimal-Assignment Pairing</h3>
+        <h3>Set-Sum Kernels vs. Optimal-Assignment Pairing</h3>
         <p style="font-size:0.92rem;color:var(--muted);margin-bottom:0;">
-          Earlier haplotype distances (e.g., Landwehr &amp; Mielik&auml;inen, 2008) pair both chromosomes of two individuals jointly via a <code class="inline">min</code> operation (<code class="inline">WGH</code>). In recent population structure, two neighbors typically share <strong>one</strong> chromosome identical-by-descent (IBD=1), not both (IBD=2). Because <code class="inline">HSK</code> sums over each individual's unordered haplotype multiset (a strictly PSD Haussler convolution kernel), it cleanly captures IBD=1 sharing without penalizing the non-shared chromosome.
+          Earlier haplotype distances (e.g., Landwehr &amp; Mielik&auml;inen, 2008) pair both chromosomes of two individuals jointly via a <code class="inline">min</code> operation (<code class="inline">WGH</code>). In recent population structure, two neighbors typically share <strong>one</strong> chromosome identical-by-descent (IBD=1), not both (IBD=2). Because <code class="inline">HSK</code> sums over each individual's unordered haplotype multiset (a positive semidefinite Haussler convolution kernel), it captures IBD=1 sharing without penalizing the non-shared chromosome.
         </p>
       </div>
       <div class="card">
-        <h3>Why Structured Kernels Beat Non-Linear Embeddings for GWAS/MR</h3>
+        <h3>Linear Spectral PCs vs. Non-Linear Embeddings in GWAS and MR</h3>
         <p style="font-size:0.92rem;color:var(--muted);margin-bottom:0;">
-          Applying <code class="inline">UMAP</code>, <code class="inline">Isomap</code>, <code class="inline">RBF-KPCA</code>, or <code class="inline">Autoencoders</code> to flat SNP dosages can improve 2D visual separation, yet in our tested configurations fails—and frequently backfires—when used as OLS covariates in GWAS or Mendelian Randomization (up to <strong>71.7% calibrated null MR FPR</strong> for autoencoders). Linear spectral PCs of <em>structured</em> haplotype kernels preserve continuous geographic geometry and linear orthogonality.
+          Applying <code class="inline">UMAP</code>, <code class="inline">Isomap</code>, <code class="inline">RBF-KPCA</code>, or <code class="inline">Autoencoders</code> to flat SNP dosages can improve 2D visual separation, yet in our tested configurations fails—and can degrade calibration—when used as OLS covariates in GWAS or Mendelian Randomization (up to <strong>71.7% calibrated null MR FPR</strong> for autoencoders). Linear spectral PCs of <em>structured</em> haplotype kernels preserve continuous geographic geometry and linear orthogonality.
         </p>
       </div>
     </div>
   </section>
 
-  <!-- SECTION 3: INTERACTIVE TIMESCALE DEMO -->
+  <!-- SECTION 4: INTERACTIVE TIMESCALE DEMO -->
   <section id="timescale">
-    <h2>3. Interactive Intuition: Window Size <code class="inline">k</code> as a Coalescent-Timescale Filter</h2>
+    <h2>4. Interactive Intuition: Window Size <code class="inline">k</code> as a Coalescent-Timescale Filter</h2>
     <p class="section-lead">
       Drag the slider below to sweep window size <code class="inline">k</code> from <code class="inline">1</code> (standard Common-SNP PCA) to <code class="inline">80</code> common SNPs. Watch how the coalescent tree shifts sensitivity from deep ancient branches to recent regional splits—driven directly by our <strong>Experiment 1</strong> <code class="inline">msprime</code>/<code class="inline">tskit</code> RV alignment data.
     </p>
@@ -876,9 +916,9 @@
     </div>
   </section>
 
-  <!-- SECTION 4: INTERACTIVE RESULTS EXPLORER -->
+  <!-- SECTION 5: INTERACTIVE RESULTS EXPLORER -->
   <section id="explorer">
-    <h2>4. Interactive Results Explorer</h2>
+    <h2>5. Interactive Results Explorer</h2>
     <p class="section-lead">
       Explore every verified result from our simulations and whole-genome 22-autosome <strong>1000 Genomes + HGDP</strong> benchmarks. All charts and tables are rendered directly from the repository's CSV outputs.
     </p>
@@ -913,8 +953,8 @@
               <option value="site_heldout_median_km">Unique-Site Holdout (5-Fold GroupKFold km) &darr;</option>
               <option value="one_site_out_median_km">Unique-Site Holdout (Leave-One-Site-Out km) &darr;</option>
               <option value="geo_r2">Geographic Coordinate R&sup2; &uarr;</option>
-              <option value="lat_lambda_all">Simulated Lat GWAS &lambda;_GC (ideal 1.0) &darr;</option>
-              <option value="mr_score_fpr05">Calibrated Null MR Score-Test FPR (%) &darr;</option>
+              <option value="lat_lambda_all">Simulated Lat GWAS &lambda;_GC (ideal 1.0)</option>
+              <option value="mr_score_fpr05">Calibrated Null MR Score-Test FPR (ideal 5%)</option>
               <option value="runtime_s">Wall-Clock Runtime (s, 22 Chr) &darr;</option>
             </select>
           </div>
@@ -951,9 +991,9 @@
             <select id="simMetric" class="metric-select">
               <option value="deme_knn_acc">Fine-Scale Deme Accuracy (%) &uarr;</option>
               <option value="spatial_r2">Out-of-Sample Spatial R&sup2; &uarr;</option>
-              <option value="grad_lambda_all">Gradient GWAS &lambda;_GC (ideal 1.0) &darr;</option>
-              <option value="nl_lambda_all">Non-Linear Confounder &lambda;_GC &darr;</option>
-              <option value="mr_null_fpr05">Null MR False-Positive Rate (%) &darr;</option>
+              <option value="grad_lambda_all">Gradient GWAS &lambda;_GC (ideal 1.0)</option>
+              <option value="nl_lambda_all">Non-Linear Confounder &lambda;_GC (ideal 1.0)</option>
+              <option value="mr_null_fpr05">Null MR False-Positive Rate (ideal 5%)</option>
               <option value="grad_causal_power">Causal GWAS Power &uarr;</option>
             </select>
           </div>
@@ -1044,9 +1084,9 @@
     </div>
   </section>
 
-  <!-- SECTION 5: PUBLICATION FIGURES GALLERY -->
+  <!-- SECTION 6: PUBLICATION FIGURES GALLERY -->
   <section id="figures">
-    <h2>5. Publication Figures</h2>
+    <h2>6. Publication Figures</h2>
     <p class="section-lead">Click any figure to inspect full resolution. All figures are embedded in the <a href="manuscript.pdf" target="_blank" rel="noopener">compiled PDF manuscript</a>.</p>
     <div class="fig-grid">
       <div class="fig-card" data-src="assets/exp1_timescale_bandwidth.png" data-cap="Figure 1: Non-overlapping HSK-k vs time-truncated true ARG eGRM (with explicit negative-R2 annotation at T<=25,50), Oppong equal-window vs allele-count standardization ablation, and WMK/WGH sweeps.">
@@ -1080,9 +1120,9 @@
     </div>
   </section>
 
-  <!-- SECTION 6: HOW TO USE -->
+  <!-- SECTION 7: HOW TO USE -->
   <section id="usage">
-    <h2>6. How to Use <code class="inline">haplokernel</code></h2>
+    <h2>7. How to Use <code class="inline">haplokernel</code></h2>
     <p class="section-lead">Drop matrix-free <code class="inline">HSK</code> into any phased genetic epidemiology pipeline in under 15 lines of Python.</p>
 
     <div class="card">
@@ -1169,9 +1209,9 @@ bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.b
     </div>
   </section>
 
-  <!-- SECTION 7: IMPORTANT CAVEATS -->
+  <!-- SECTION 8: IMPORTANT CAVEATS -->
   <section id="caveats">
-    <h2>7. Important Caveats &amp; Practical Guidelines</h2>
+    <h2>8. Important Caveats &amp; Practical Guidelines</h2>
     <p class="section-lead">Key methodological constraints and failure modes uncovered during our simulations and 22-autosome real-data validation.</p>
 
     <div class="grid-3">
@@ -1362,28 +1402,32 @@ bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.b
         : 'Simulated latitude GWAS/MR stress tests were evaluated on continental clines (<strong>1KG EUR</strong>, <strong>1KG EAS</strong>, and <strong>HGDP Eurasia</strong>). Switch cohort or metric to inspect.';
       chartEl.innerHTML = `<div style="padding:1.25rem;text-align:center;color:var(--muted);background:var(--surface-alt);border-radius:8px;">${msg}</div>`;
     } else {
-      const lowerBetter = ['median_km', 'site_heldout_median_km', 'one_site_out_median_km', 'mr_score_fpr05', 'runtime_s'].includes(metric);
-      const idealOne = (metric === 'lat_lambda_all');
+      const lowerBetter = ['median_km', 'site_heldout_median_km', 'one_site_out_median_km', 'runtime_s'].includes(metric);
+      const idealTarget = metric === 'lat_lambda_all' ? 1.0 : (metric === 'mr_score_fpr05' ? 0.05 : null);
       const nonOracleVals = chartRows.filter(r => r.method !== 'Oracle Coords').map(r => r[metric]).filter(v => v !== null && v !== undefined);
+      let bestDist = null;
       let bestVal = null;
-      if (idealOne) {
-        bestVal = nonOracleVals.reduce((a, b) => Math.abs(a - 1.0) <= Math.abs(b - 1.0) ? a : b);
+      if (idealTarget !== null) {
+        bestDist = Math.min(...nonOracleVals.map(v => Math.abs(v - idealTarget)));
       } else {
         bestVal = lowerBetter ? Math.min(...nonOracleVals) : Math.max(...nonOracleVals);
       }
-      const maxVal = Math.max(...validVals, idealOne ? 1.3 : (metric === 'mr_score_fpr05' ? 0.25 : 0.01));
+      const maxVal = Math.max(...validVals, idealTarget === 1.0 ? 1.3 : (idealTarget === 0.05 ? 0.25 : 0.01));
+      const tagLabel = idealTarget === 0.05 ? 'TARGET ~5%' : (idealTarget === 1.0 ? 'CLOSEST 1.0' : 'BEST');
 
       chartEl.innerHTML = chartRows.map(r => {
         const v = r[metric];
         const pct = v !== null ? Math.min(100, Math.max(1.5, (v / maxVal) * 100)) : 0;
-        const isBest = r.method !== 'Oracle Coords' && v !== null && Math.abs(v - bestVal) < 1e-6;
+        const isBest = r.method !== 'Oracle Coords' && v !== null && (
+          idealTarget !== null ? Math.abs(Math.abs(v - idealTarget) - bestDist) < 1e-6 : Math.abs(v - bestVal) < 1e-6
+        );
         let refHtml = '';
-        if (idealOne) refHtml = `<div class="bar-ref-line" style="left:${(1.0 / maxVal) * 100}%;" title="Ideal = 1.0"></div>`;
-        if (metric === 'mr_score_fpr05') refHtml = `<div class="bar-ref-line" style="left:${(0.05 / maxVal) * 100}%;" title="Nominal 5%"></div>`;
+        if (idealTarget === 1.0) refHtml = `<div class="bar-ref-line" style="left:${(1.0 / maxVal) * 100}%;" title="Ideal = 1.0"></div>`;
+        if (idealTarget === 0.05) refHtml = `<div class="bar-ref-line" style="left:${(0.05 / maxVal) * 100}%;" title="Nominal 5%"></div>`;
         return `<div class="bar-row">
           <div class="bar-label" title="${r.method}">${r.method}</div>
           <div class="bar-track">${refHtml}<div class="bar-fill" style="width:${pct}%;background:${wgColor(r.method)};"></div></div>
-          <div class="bar-val">${formatMetric(metric, v)}${isBest ? '<span class="best-tag">BEST</span>' : ''}</div>
+          <div class="bar-val">${formatMetric(metric, v)}${isBest ? `<span class="best-tag">${tagLabel}</span>` : ''}</div>
         </div>`;
       }).join('');
     }
@@ -1441,8 +1485,8 @@ bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.b
   renderWG();
 
   /* ---------- 3B. TOP-LEVEL INTERACTIVE GEOGRAPHIC PC MAPS ---------- */
-  let geoLeftMethod = 'HSK-0.10cM (p>=0.5%)';
-  let geoRightMethod = 'hapla-HSM (Sharing)';
+  let geoLeftMethod = 'Common-SNP PCA';
+  let geoRightMethod = 'HSK-0.10cM (p>=0.5%)';
   let geoView = 'rgb';
   let geoLayout = 'compare';
   let geoDetail = 'individuals';
@@ -1649,12 +1693,19 @@ bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.b
     }
   }
 
+  function syncGeoPresetPills() {
+    document.querySelectorAll('#geoPresets .pill').forEach(x => {
+      x.classList.toggle('active', geoLayout === 'compare' && x.dataset.left === geoLeftMethod && x.dataset.right === geoRightMethod);
+    });
+  }
   document.getElementById('geoLeftSelect').addEventListener('change', e => {
     geoLeftMethod = e.target.value;
+    syncGeoPresetPills();
     renderGeoMaps();
   });
   document.getElementById('geoRightSelect').addEventListener('change', e => {
     geoRightMethod = e.target.value;
+    syncGeoPresetPills();
     renderGeoMaps();
   });
   document.querySelectorAll('#geoViewPills .pill').forEach(p => {
@@ -1670,6 +1721,7 @@ bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.b
       document.querySelectorAll('#geoLayoutPills .pill').forEach(x => x.classList.remove('active'));
       p.classList.add('active');
       geoLayout = p.dataset.layout;
+      syncGeoPresetPills();
       renderGeoMaps();
     });
   });
@@ -1681,6 +1733,7 @@ bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.b
       document.getElementById('geoLeftSelect').value = geoLeftMethod;
       document.getElementById('geoRightSelect').value = geoRightMethod;
       document.querySelectorAll('#geoLayoutPills .pill').forEach(x => x.classList.toggle('active', x.dataset.layout === 'compare'));
+      syncGeoPresetPills();
       renderGeoMaps();
     });
   });
@@ -1692,6 +1745,7 @@ bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.b
       renderGeoMaps();
     });
   });
+  syncGeoPresetPills();
   renderGeoMaps();
 
   /* ---------- 4. TAB 2: 4-REGIME SIMULATIONS ---------- */
@@ -1724,22 +1778,25 @@ bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.b
       return mr ? { method: m, val: mr[metric], sd: sr ? (sr[metric] || 0) : 0 } : null;
     }).filter(Boolean);
 
-    const idealOne = metric.includes('lambda');
-    const lowerBetter = metric === 'mr_null_fpr05';
-    const maxVal = Math.max(...rows.map(r => r.val + r.sd), idealOne ? 1.4 : 0.25);
+    const idealTarget = metric.includes('lambda') ? 1.0 : (metric === 'mr_null_fpr05' ? 0.05 : null);
+    const maxVal = Math.max(...rows.map(r => r.val + r.sd), idealTarget === 1.0 ? 1.4 : 0.25);
     const nonOracle = rows.filter(r => r.method !== 'Oracle Coords');
-    const bestVal = idealOne
-      ? nonOracle.reduce((a, b) => Math.abs(a.val - 1.0) <= Math.abs(b.val - 1.0) ? a : b).val
-      : (lowerBetter ? Math.min(...nonOracle.map(r => r.val)) : Math.max(...nonOracle.map(r => r.val)));
+    const bestDist = idealTarget !== null
+      ? Math.min(...nonOracle.map(r => Math.abs(r.val - idealTarget)))
+      : null;
+    const bestVal = idealTarget === null ? Math.max(...nonOracle.map(r => r.val)) : null;
+    const tagLabel = idealTarget === 0.05 ? 'TARGET ~5%' : (idealTarget === 1.0 ? 'CLOSEST 1.0' : 'BEST');
 
     document.getElementById('simChart').innerHTML = rows.map(r => {
       const pct = Math.min(100, Math.max(1.5, (r.val / maxVal) * 100));
       const lo = Math.max(0, ((r.val - r.sd) / maxVal) * 100);
       const hi = Math.min(100, ((r.val + r.sd) / maxVal) * 100);
-      const isBest = r.method !== 'Oracle Coords' && Math.abs(r.val - bestVal) < 1e-6;
+      const isBest = r.method !== 'Oracle Coords' && (
+        idealTarget !== null ? Math.abs(Math.abs(r.val - idealTarget) - bestDist) < 1e-6 : Math.abs(r.val - bestVal) < 1e-6
+      );
       let refHtml = '';
-      if (idealOne) refHtml = `<div class="bar-ref-line" style="left:${(1.0 / maxVal) * 100}%;"></div>`;
-      if (metric === 'mr_null_fpr05') refHtml = `<div class="bar-ref-line" style="left:${(0.05 / maxVal) * 100}%;"></div>`;
+      if (idealTarget === 1.0) refHtml = `<div class="bar-ref-line" style="left:${(1.0 / maxVal) * 100}%;" title="Ideal = 1.0"></div>`;
+      if (idealTarget === 0.05) refHtml = `<div class="bar-ref-line" style="left:${(0.05 / maxVal) * 100}%;" title="Nominal 5%"></div>`;
       return `<div class="bar-row">
         <div class="bar-label">${r.method}</div>
         <div class="bar-track">
@@ -1747,7 +1804,7 @@ bcftools view -S unrelated_samples.txt -v snps -m2 -M2 -q 0.05:minor -Ou chr22.b
           <div class="bar-fill" style="width:${pct}%;background:${simColor(r.method)};"></div>
           ${r.sd > 0 ? `<div class="bar-err" style="left:${lo}%;width:${Math.max(0.5, hi - lo)}%;"></div>` : ''}
         </div>
-        <div class="bar-val">${formatMetric(metric, r.val)}${isBest ? '<span class="best-tag">BEST</span>' : ''}</div>
+        <div class="bar-val">${formatMetric(metric, r.val)}${isBest ? `<span class="best-tag">${tagLabel}</span>` : ''}</div>
       </div>`;
     }).join('');
     document.getElementById('simInsight').innerHTML = SIM_INSIGHTS[simRegime];
